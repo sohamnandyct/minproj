@@ -30,9 +30,8 @@ data/external/*.pbf
 # Regenerable projected Stata caches
 output/cache/
 
-# Pipeline outputs: large tables and the generated dashboard payload
+# Pipeline outputs: large tables (dashboard_data.js is tracked so the dashboard works)
 output/*.parquet
-output/dashboard_data.js
 
 # Typst page renders
 paper/build/
