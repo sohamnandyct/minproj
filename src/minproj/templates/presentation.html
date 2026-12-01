@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Electrification Method</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --ground:#0b0d10;--surface:#14171c;--raised:#1b1f26;--line:#272c34;
+  --ink:#f0efec;--ink-2:#c3c2b7;--ink-3:#8d8c84;--accent:#f2b632;--off:#e5484d;
+  --grid:#f2b632;--mini:#9085e9;--solar:#199e70;--rel:#a8a79e;--verify:#6b6a64;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050608;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{width:1280px;height:720px;position:relative;transform-origin:center center}
+.slide{position:absolute;inset:0;background:var(--ground);border-radius:6px;padding:64px 80px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;overflow:hidden}
+.slide.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+.kicker{font:500 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+h1{font-size:68px;line-height:1.02;letter-spacing:-.03em;margin:0;font-weight:700;max-width:16ch}
+h2{font-size:42px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;max-width:24ch}
+.lead{font-size:22px;line-height:1.45;color:var(--ink-2);max-width:56ch;margin:0}
+.small{font-size:15px;color:var(--ink-3)}
+.foot{position:absolute;left:80px;right:80px;bottom:32px;display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink-3)}
+/* build-in animation */
+.b{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease;transition-delay:calc(var(--d,0) * 140ms + 150ms)}
+.slide.on .b{opacity:1;transform:none}
+.grow{transform-origin:bottom;transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d,0) * 90ms + 300ms)}
+.slide.on .grow{transform:scaleY(1)}
+.fillx{transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d,0) * 200ms + 400ms)}
+.slide.on .fillx{transform:scaleX(1)}
+
+/* title */
+.title-slide{justify-content:flex-end;padding-bottom:110px;background:radial-gradient(1200px 600px at 85% 15%,#2a2310 0,transparent 60%),var(--ground)}
+.dots{position:absolute;right:60px;top:60px;width:520px;height:420px}
+/* stats row */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:auto}
+.stat{border-top:2px solid var(--ink);padding-top:16px}
+.stat .num{display:block;font-size:56px;letter-spacing:-.03em;line-height:1}
+.stat span{display:block;font-size:18px;color:var(--ink-2);margin-top:10px}
+.stat small{display:block;font-size:14px;color:var(--ink-3);margin-top:4px}
+/* sources */
+.sources{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:auto}
+.src{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px}
+.src .yr{font:500 13px var(--mono);color:var(--ink-3)}
+.src h3{font-size:22px;margin:6px 0 10px}
+.src p{font-size:16px;line-height:1.5;color:var(--ink-2);margin:0}
+.src .tells{margin-top:14px;font:14px var(--mono);color:var(--ink)}
+/* matrix */
+.matrix{display:grid;grid-template-columns:150px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:12px;margin-top:28px;flex:1}
+.mx-h{font:500 13px var(--mono);color:var(--ink-3);display:flex;align-items:flex-end;padding-bottom:4px}
+.mx-r{font:500 13px var(--mono);color:var(--ink-3);display:flex;align-items:center}
+.cell{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--surface);display:flex;flex-direction:column}
+.cell .num{font-size:40px;letter-spacing:-.02em}
+.cell h4{margin:0 0 4px;font-size:20px;display:flex;gap:10px;align-items:center}
+.cell p{margin:6px 0 0;color:var(--ink-2);font-size:15px;line-height:1.45}
+.cell.hot{border-color:var(--off);background:#2a1214}
+.cell .tag{font:500 12px var(--mono);color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:2px 6px;margin-left:auto}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.sw.ring{background:transparent;border:2px solid var(--c)}
+/* histogram */
+.hist{display:flex;gap:18px;align-items:flex-end;height:330px;margin-top:auto;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.hist .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:8px}
+.hist .bar{background:var(--ink-3);border-radius:4px 4px 0 0}
+.hist .col.weak .bar{background:var(--ink)}
+.hist .v{font:14px var(--mono);text-align:center;color:var(--ink-2)}
+.hist-x{display:flex;gap:18px;margin-top:8px}.hist-x span{flex:1;text-align:center;font:13px var(--mono);color:var(--ink-3)}
+/* formula */
+.formula{display:flex;align-items:center;gap:18px;font-size:30px;font-weight:600;margin:20px 0 30px;flex-wrap:wrap}
+.formula .w{font:500 30px var(--mono);color:var(--ink-3)}
+.pillars{display:grid;grid-template-columns:40fr 35fr 25fr;gap:16px;flex:1}
+.pillar{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column}
+.pillar .wt{font:500 14px var(--mono);color:var(--ink-3)}
+.pillar h3{margin:4px 0 12px;font-size:24px}
+.pillar ul{margin:0;padding:0 0 0 18px;color:var(--ink-2);font-size:16px;line-height:1.55}
+.pillar li+li{margin-top:6px}
+.pillar .code{margin-top:auto;padding-top:14px;font:13px var(--mono);color:var(--ink-3)}
+/* example */
+.ex{display:grid;grid-template-columns:1fr 1.2fr;gap:48px;margin-top:20px;flex:1}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;align-content:start}
+.facts dt{font-size:14px;color:var(--ink-3)}.facts dd{margin:4px 0 0;font:500 24px var(--mono)}
+.ebars{display:flex;flex-direction:column;gap:22px;justify-content:center}
+.ebar .lbl{display:flex;justify-content:space-between;font-size:17px;margin-bottom:8px;color:var(--ink-2)}
+.ebar .lbl .num{color:var(--ink)}
+.track{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--ink-2);border-radius:7px}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:18px}
+.total .num{font-size:64px;letter-spacing:-.03em;line-height:1}
+/* tree */
+.tree{position:relative;width:1120px;height:440px;margin-top:22px}
+.node{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:17px;line-height:1.35}
+.node.q{font-weight:600}
+.node.leaf{display:flex;gap:12px;align-items:flex-start;width:250px}
+.node.leaf .sw{margin-top:5px;flex:none}
+.node.leaf small{display:block;color:var(--ink-3);font:13px var(--mono);margin-top:4px}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tree path{fill:none;stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset .9s ease;transition-delay:calc(var(--d,0) * 140ms + 150ms)}
+.slide.on .tree path{stroke-dashoffset:0}
+.tree text{font:12px var(--mono);fill:var(--ink-3)}
+/* stacked rollout */
+.rolls{display:grid;grid-template-columns:1.4fr 1fr;gap:56px;margin-top:auto}
+.rh{font-size:17px;font-weight:600;margin:0 0 14px;display:flex;justify-content:space-between;color:var(--ink-2)}
+.rh .num{color:var(--ink);font-weight:500}
+.roll{display:flex;gap:20px;align-items:flex-end;height:290px;border-bottom:1px solid var(--line)}
+.roll .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.roll .seg{width:100%;border-top:2px solid var(--ground)}
+.roll .seg.ring{background:transparent!important;box-shadow:inset 0 0 0 2px var(--rel);border-radius:4px 4px 0 0}
+.roll .col .seg:first-of-type{border-radius:4px 4px 0 0}
+.roll .tot{font:14px var(--mono);text-align:center;color:var(--ink-2);margin-bottom:8px}
+.roll-x{display:flex;gap:20px;margin-top:10px}.roll-x span{flex:1;text-align:center;font:14px var(--mono);color:var(--ink-3)}
+.legend{display:flex;gap:24px;flex-wrap:wrap;font-size:15px;color:var(--ink-2);margin-top:14px}
+.legend span{display:flex;align-items:center;gap:8px}
+/* limits */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:28px}
+.two h3{font-size:20px;margin:0 0 14px}
+.two ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.two li{font-size:17px;line-height:1.45;color:var(--ink-2);padding-left:18px;position:relative}
+.two li::before{content:"";position:absolute;left:0;top:10px;width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.close-cta{display:inline-flex;align-items:center;gap:10px;margin-top:36px;background:var(--ink);color:var(--ground);text-decoration:none;font-weight:600;font-size:18px;padding:14px 22px;border-radius:10px;width:max-content}
+
+/* technical appendix */
+.divider{justify-content:center;background:radial-gradient(900px 500px at 15% 85%,#262011 0,transparent 60%),var(--ground)}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:10px 48px;margin-top:40px;max-width:900px;counter-reset:t}
+.toc li{list-style:none;font-size:19px;color:var(--ink-2);padding:10px 0;border-top:1px solid var(--line);counter-increment:t}
+.toc li::before{content:"A" counter(t);font:500 13px var(--mono);color:var(--accent);margin-right:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:22px;flex:1;min-height:0}
+.code{background:#07080a;border:1px solid var(--line);border-radius:10px;padding:18px 20px;font:14px/1.65 var(--mono);color:var(--ink-2);white-space:pre;overflow:hidden;margin:0}
+.code b{color:var(--ink);font-weight:500}.code i{color:var(--ink-3);font-style:normal}.code em{color:var(--accent);font-style:normal}
+.funnel{display:flex;flex-direction:column;gap:14px}
+.fstep .fl{display:flex;justify-content:space-between;font-size:16px;margin-bottom:6px;color:var(--ink-2)}
+.fstep .fl .num{color:var(--ink)}
+.fstep .track{height:12px}
+.reasons{margin-top:6px;font-size:15px;color:var(--ink-2)}
+.reasons div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}
+.steps{display:flex;flex-direction:column;gap:0;counter-reset:s}
+.steps li{list-style:none;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.4;color:var(--ink-2);counter-increment:s}
+.steps li::before{content:counter(s,decimal-leading-zero);font:500 12px var(--mono);color:var(--ink-3)}
+.steps li b{color:var(--ink);font-weight:600}
+.steps li .num{color:var(--ink);font-size:15px;white-space:nowrap}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th,table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font:500 12px var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+table.t td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+table.t td:first-child{font-family:var(--sans)}
+table.t tr.base td{color:var(--ink);background:#262011}
+.agree{display:flex;flex-direction:column;gap:22px;justify-content:center}
+.callout{border-left:2px solid var(--accent);padding:4px 0 4px 16px;font-size:17px;line-height:1.5;color:var(--ink-2);margin:0}
+.callout b{color:var(--ink)}
+.h3{font-size:18px;font-weight:600;margin:0 0 12px}
+.chain-svg .star path{stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:5 6;fill:none;opacity:.7}
+.chain-svg .chainl path{stroke:var(--accent);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 2.4s ease .9s;filter:drop-shadow(0 0 6px rgba(242,182,50,.6))}
+.slide.on .chain-svg .chainl path{stroke-dashoffset:0}
+.chain-svg .vill circle{fill:var(--off);stroke:var(--ground);stroke-width:3;transition:fill .4s ease;transition-delay:calc(var(--d) * 450ms + 1300ms)}
+.slide.on .chain-svg .vill circle{fill:var(--accent)}
+.chain-svg .sub{fill:var(--ground);stroke:var(--accent);stroke-width:3}
+.chain-svg .lab{font:13px var(--mono);fill:var(--ink-2)}.chain-svg .lab.dim{fill:var(--ink-3);text-anchor:middle}
+.ctg{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin-top:14px}
+.ctg .ci{padding:7px 0;border-top:1px solid var(--line)}
+.ctg .ch{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ctg .ch b{font-weight:600}.ctg .ch span{font:500 13px var(--mono);white-space:nowrap}
+.ctg .cs{font-size:12px;color:var(--ink-3);line-height:1.35;margin-top:2px}
+.ctg .cs .as{color:var(--off)}
+table.ct{font-size:12px;table-layout:fixed}
+table.ct th,table.ct td{padding:5px 10px;line-height:1.35}
+table.ct col.i{width:20%}table.ct col.v{width:17%}table.ct col.s{width:52%}table.ct col.d{width:11%}
+table.ct td:last-child{white-space:nowrap}
+/* chrome */
+#bar{position:fixed;left:0;top:0;height:3px;background:var(--ink);transition:width .4s ease;z-index:5}
+#chrome{position:fixed;right:20px;bottom:16px;display:flex;gap:8px;align-items:center;z-index:5;font:13px var(--mono);color:var(--ink-3)}
+#chrome button,#chrome a{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+#chrome button:hover,#chrome a:hover{color:var(--ink);border-color:var(--ink-3)}
+#chrome :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.b,.grow,.fillx,.slide,.tree path{transition:none!important}}
+@media print{html,body{overflow:visible;height:auto;background:#fff}#viewport{position:static;display:block}#stage{transform:none!important;height:auto}.slide{position:relative;opacity:1;visibility:visible;page-break-after:always;margin-bottom:0}.b,.grow,.fillx{opacity:1;transform:none}.tree path{stroke-dashoffset:0}#chrome,#bar{display:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="viewport"><div id="stage">
+
+<section class="slide title-slide" aria-label="Title">
+<svg class="dots b" viewBox="0 0 520 420" aria-hidden="true" id="title-dots"></svg>
+<p class="kicker b">Rural electrification · method</p>
+<h1 class="b" style="--d:1">Where should electrification go next?</h1>
+<p class="lead b" style="--d:2;margin-top:22px">A method for finding villages without reliable power among {{eligible}} records, ranking them, and phasing four programmes to reach them.</p>
+<div class="foot"><span>Census 2011 · VIIRS 2021 · OpenStreetMap</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="The problem">
+<p class="kicker b">The problem</p>
+<h2 class="b" style="--d:1">A village can count as electrified while most of its homes have no power</h2>
+<p class="lead b" style="--d:2">India counts a village as electrified once its public places and a tenth of its households are wired. The other homes may have no connection, or a connection that is dark for most of the day.</p>
+<div class="stats">
+<div class="stat b" style="--d:3"><b class="num">{{still_dark}}</b><span>villages still dark</span><small>no domestic power, no light from space</small></div>
+<div class="stat b" style="--d:4"><b class="num">{{weak_supply}}</b><span>villages with weak supply</span><small>under {{weak_hours}} hours a day</small></div>
+<div class="stat b" style="--d:5"><b class="num">{{verify_first}}</b><span>villages to verify</span><small>the two sources disagree</small></div>
+</div>
+<div class="foot"><span>Planning-eligible villages only</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Data">
+<p class="kicker b">Data</p>
+<h2 class="b" style="--d:1">Three independent sources, collected years apart</h2>
+<div class="sources">
+<div class="src b" style="--d:2"><span class="yr">2011</span><h3>Census village directory</h3><p>Whether each village has domestic power, and hours of supply in summer and winter.</p><p class="tells">Used for: access and supply hours</p></div>
+<div class="src b" style="--d:3"><span class="yr">2021</span><h3>VIIRS night lights</h3><p>Average radiance measured from orbit at night. It is ten years newer than the census and does not rely on what villages report.</p><p class="tells">Used for: whether the village is lit now</p></div>
+<div class="src b" style="--d:4"><span class="yr">2026</span><h3>OpenStreetMap grid</h3><p>Power plants, substations and lines, joined into a network that shows which substations a plant feeds.</p><p class="tells">Used for: distance to the grid and feeder reach</p></div>
+</div>
+<div class="foot"><span>Census + VIIRS via SHRUG v2.2</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Detection">
+<p class="kicker b">Step 1 · Detect</p>
+<h2 class="b" style="--d:1">Two signals, four outcomes</h2>
+<p class="lead b" style="--d:2;font-size:19px">Villages where both sources agree go into a programme. Villages where they disagree get a site check first.</p>
+<div class="matrix">
+<div></div><div class="mx-h b" style="--d:2">DARK FROM SPACE (≤ <span class="num" id="dark-thr"></span> nW)</div><div class="mx-h b" style="--d:2">LIT FROM SPACE</div>
+<div class="mx-r b" style="--d:3">CENSUS: NO POWER</div>
+<div class="cell hot b" style="--d:3"><h4>Still dark</h4><span class="num" data-k="persistent_gap"></span><p>Both sources show no power, which makes this the most reliable gap.</p></div>
+<div class="cell b" style="--d:4"><h4>Verify first</h4><span class="num" data-k="likely_electrified"></span><p>Probably connected after 2011. Confirm on site before spending.</p></div>
+<div class="mx-r b" style="--d:5">CENSUS: POWERED<br>split by hours</div>
+<div class="cell b" style="--d:5"><h4>Weak supply <span class="tag">&lt; {{weak_hours}} h/day</span></h4><span class="num" data-k="weak_supply"></span><p>Wired, but under {{weak_hours}} hours a day in summer and winter on average.</p></div>
+<div class="cell b" style="--d:6"><h4>Served <span class="tag">≥ {{weak_hours}} h/day</span></h4><span class="num" data-k="served"></span><p>Powered for at least {{weak_hours}} hours a day, so left out of the plan.</p></div>
+</div>
+<div class="foot"><span>Column headings apply to the top row; powered villages are split on supply hours</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Supply hours">
+<p class="kicker b">Step 1 · Detect</p>
+<h2 class="b" style="--d:1">Most connected villages had power for 12 hours a day or less</h2>
+<p class="lead b" style="--d:2;font-size:19px">Mean daily hours of domestic supply, connected villages. Under {{weak_hours}} hours (highlighted) counts as weak supply.</p>
+<div class="hist" id="hist"></div>
+<div class="hist-x" id="hist-x"></div>
+<div class="foot"><span>Census 2011 village directory, mean of summer and winter hours</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Scoring">
+<p class="kicker b">Step 2 · Score</p>
+<h2 class="b" style="--d:1">Three questions combine into one priority from 0 to 100</h2>
+<div class="formula b" style="--d:2"><span>Priority</span><span class="w">=</span><span class="w">40%</span><span>Need</span><span class="w">+ 35%</span><span>Impact</span><span class="w">+ 25%</span><span>Feasibility</span></div>
+<div class="pillars">
+<div class="pillar b" style="--d:3"><span class="wt">40%</span><h3>How bad is it?</h3><ul><li>Access gap: 1 if unpowered, otherwise 1 − hours ÷ 24</li><li>Darkness: how dim the village is compared with all others</li></ul><p class="code">need = mean(access_gap, darkness)</p></div>
+<div class="pillar b" style="--d:4"><span class="wt">35%</span><h3>Who benefits?</h3><ul><li>Households, ranked against all villages</li><li>Productive use: share of workers in farming, where pumps and mills need power</li></ul><p class="code">impact = 0.7·size + 0.3·productive</p></div>
+<div class="pillar b" style="--d:5"><span class="wt">25%</span><h3>Can we deliver?</h3><ul><li>All-weather road access</li><li>Distance to the nearest substation, decaying over <span id="decay"></span> km</li></ul><p class="code">feas = 0.5·road + 0.5·e^(−km/<span id="decay2"></span>)</p></div>
+</div>
+<div class="foot"><span>Ranks make components comparable without assuming a distribution</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Worked example">
+<p class="kicker b">Step 2 · Score · worked example</p>
+<h2 class="b" style="--d:1" id="ex-title"></h2>
+<p class="lead b" style="--d:2;font-size:19px" id="ex-where"></p>
+<div class="ex">
+<dl class="facts b" style="--d:3" id="ex-facts"></dl>
+<div class="ebars" id="ex-bars"></div>
+</div>
+<div class="foot"><span>Top phase-1 grid-extension village</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Strategy assignment">
+<p class="kicker b">Step 3 · Assign</p>
+<h2 class="b" style="--d:1">Three questions pick the cheapest credible fix</h2>
+<div class="tree" id="tree">
+<svg viewBox="0 0 1120 440" aria-hidden="true">
+<path d="M140 52 V 250" style="--d:2"/>
+<path d="M262 30 H 470" style="--d:3"/>
+<path d="M590 52 V 200" style="--d:5"/>
+<path d="M712 30 H 850" style="--d:4"/>
+<path d="M590 222 V 350" style="--d:7"/>
+<path d="M686 200 H 850" style="--d:6"/>
+<text x="152" y="160">connected</text><text x="340" y="20">dark</text>
+<text x="722" y="20">yes</text><text x="602" y="132">no</text>
+<text x="702" y="190">≥ <tspan id="t-hh"></tspan> households</text><text x="602" y="292">smaller</text>
+</svg>
+<div class="node q b" style="left:20px;top:8px;width:242px;--d:1">Dark, or under-supplied?</div>
+<div class="node leaf b" style="left:20px;top:250px;--d:2"><i class="sw ring" style="--c:var(--rel)"></i><div>Reliability upgrade<small>feeders, transformers</small></div></div>
+<div class="node q b" style="left:470px;top:8px;width:242px;--d:3">Can a feeder chain to it?</div>
+<div class="node leaf b" style="left:850px;top:0;--d:4"><i class="sw" style="--c:var(--grid)"></i><div>Grid extension<small>extend the 11 kV feeder</small></div></div>
+<div class="node q b" style="left:494px;top:178px;width:192px;--d:5">Enough load for a grid?</div>
+<div class="node leaf b" style="left:850px;top:170px;--d:6"><i class="sw" style="--c:var(--mini)"></i><div>Solar mini-grid<small>local generation network</small></div></div>
+<div class="node leaf b" style="left:466px;top:350px;--d:7"><i class="sw" style="--c:var(--solar)"></i><div>Solar home systems<small>household kits</small></div></div>
+<p class="b small" style="position:absolute;left:20px;top:372px;max-width:400px;margin:0;--d:8">"Chain": every new span ≤ <span class="num" id="t-hop"></span> km and ≤ <span class="num" id="t-feed"></span> km of new line back to a substation that mapped lines join to a power plant.</p>
+</div>
+<div class="foot"><span>Distances are straight-line spans</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Chaining feeders">
+<p class="kicker b">Step 3 · Assign · how the grid reaches a village</p>
+<h2 class="b" style="--d:1">Chain villages onto one feeder instead of running a line to each</h2>
+<div class="cols" style="grid-template-columns:1.1fr 1fr">
+<div class="b" style="--d:2;position:relative">
+<svg viewBox="0 0 560 380" width="100%" aria-label="Illustration: one line per village versus one chained feeder" role="img" class="chain-svg">
+<g class="star"><path d="M70 300 L210 250"/><path d="M70 300 L250 160"/><path d="M70 300 L360 210"/><path d="M70 300 L400 90"/><path d="M70 300 L500 150"/></g>
+<g class="chainl"><path d="M70 300 L210 250 L250 160 L360 210 L400 90 L500 150" style="--len:640"/></g>
+<g class="vill"><circle cx="210" cy="250" r="9" style="--d:0"/><circle cx="250" cy="160" r="9" style="--d:1"/><circle cx="360" cy="210" r="9" style="--d:2"/><circle cx="400" cy="90" r="9" style="--d:3"/><circle cx="500" cy="150" r="9" style="--d:4"/></g>
+<rect x="56" y="286" width="28" height="28" rx="6" class="sub"/>
+<text x="40" y="345" class="lab">substation</text>
+<text x="300" y="370" class="lab dim">dashed: one line per village · solid: one chained feeder</text>
+</svg></div>
+<div class="b" style="--d:3;display:flex;flex-direction:column;gap:22px;justify-content:center">
+<div class="stat"><b class="num" id="ch-saved"></b><span>less new line for the villages the grid reaches</span><small id="ch-km"></small></div>
+<div class="stat"><b class="num" id="ch-vill"></b><span>still-dark villages reachable by grid extension</span><small id="ch-split"></small></div>
+<p class="callout">Rural 11 kV feeders are built this way. Chaining also reaches villages that are too far for a direct line, as long as each span stays short. A chained village is never phased before the village that feeds it.</p>
+</div>
+</div>
+<div class="foot"><span>Prim's minimum spanning forest from plant-linked substations · minproj/feeders.py</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Rollout">
+<p class="kicker b">Step 4 · Phase</p>
+<h2 class="b" style="--d:1">Four programmes run in parallel, best villages first</h2>
+<p class="lead b" style="--d:2;font-size:19px">Each programme is split into equal quarters by priority score. Households reached per phase; the two charts have separate scales.</p>
+<div class="rolls">
+<div class="b" style="--d:3"><h3 class="rh">Connecting dark villages <span class="num">{{dark_households}}</span></h3><div class="roll" id="roll"></div><div class="roll-x" id="roll-x"></div><div class="legend" id="roll-legend"></div></div>
+<div class="b" style="--d:4"><h3 class="rh">Reliability upgrades <span class="num" id="rel-total"></span></h3><div class="roll" id="roll2"></div><div class="roll-x" id="roll2-x"></div><div class="legend"><span><i class="sw ring" style="--c:var(--rel)"></i>Reliability upgrade</span></div></div>
+</div>
+<div class="foot"><span>{{plan_households}} households across {{plan_villages}} villages</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Budget">
+<p class="kicker b">Step 4 · Budget</p>
+<h2 class="b" style="--d:1">About ₹{{budget_crore}} crore of capital, priced from published schedules</h2>
+<div class="cols" style="grid-template-columns:1.25fr 1fr">
+<div class="b" style="--d:2"><p class="h3">Capital cost by phase (₹ crore)</p><div class="roll" id="broll" style="height:250px"></div><div class="roll-x" id="broll-x"></div><div class="legend" id="broll-legend" style="gap:14px;font-size:13px"></div></div>
+<div class="b" style="--d:3"><p class="h3">Median cost per household</p><div class="ebars" id="perhh"></div>
+<p class="callout" id="perhh-callout" style="margin-top:18px"></p></div>
+</div>
+<div class="foot"><span>DHBVN cost data 2023-24 · MNRE benchmark 2021-22 · Saubhagya · NASA POWER · excludes GST and land</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Limits">
+<p class="kicker b">Limits</p>
+<h2 class="b" style="--d:1">What this method can and cannot say</h2>
+<div class="two">
+<div class="b" style="--d:2"><h3>It can</h3><ul><li>Rank villages consistently on stated criteria</li><li>Separate high-confidence gaps from ones needing a site visit</li><li>Show which substation is the natural source for a grid extension</li><li>Change every threshold and weight, then rerun in minutes</li></ul></div>
+<div class="b" style="--d:3"><h3>It cannot yet</h3><ul><li>Cost a connection: no feeder topology, capacity or line-cost data</li><li>Measure demand: radiance is not kWh, census hours are from 2011</li><li>See 11 kV feeders: OpenStreetMap maps mostly 66 kV and above</li><li>Replace a field survey for any single village</li></ul></div>
+</div>
+<div class="foot"><span>A planning heuristic; it ranks and prices villages but does not optimise cost</span><span></span></div>
+</section>
+
+<section class="slide title-slide" aria-label="Close">
+<p class="kicker b">Explore it</p>
+<h1 class="b" style="--d:1">The dashboard puts every village and phase on one map</h1>
+<p class="lead b" style="--d:2;margin-top:22px">Zoom to any district, play the rollout, and click a village to see why it scored the way it did. The technical appendix follows.</p>
+<a class="close-cta b" style="--d:3" href="dashboard.html">Open the dashboard →</a>
+<div class="foot"><span>village_scores.parquet holds every score</span><span></span></div>
+</section>
+
+<section class="slide divider" aria-label="Technical appendix">
+<p class="kicker b">Technical appendix</p>
+<h1 class="b" style="--d:1">How it is built, and how much to trust it</h1>
+<ol class="toc b" style="--d:2;padding:0"><li>Data funnel and joins</li><li>Building the grid graph from OpenStreetMap</li><li>Distances on a sphere</li><li>Detection rules and signal agreement</li><li>Score formulas</li><li>Feeder sensitivity</li><li>Darkness threshold</li><li>Robustness to weights</li><li>Cost model and sources</li><li>Phasing and reproducibility</li></ol>
+<div class="foot"><span>All figures recomputed from the pipeline outputs</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Data funnel">
+<p class="kicker b">A1 · Data funnel and joins</p>
+<h2 class="b" style="--d:1">From every SHRUG record to the planning sample</h2>
+<div class="cols">
+<div class="b" style="--d:2"><div class="funnel" id="funnel"></div>
+<p class="h3" style="margin-top:26px">Exclusion rules (named villages; one village can trip several)</p><div class="reasons" id="reasons"></div></div>
+<pre class="code b" style="--d:3"><i># one row per shrid2; every join is keyed + audited</i>
+<b>PCA 2011</b>          primary rows, population, workers
+ ⟕ <b>Village Directory</b> power 0/1, summer + winter hours,
+                     roads, land  <i>(unique shrid2, verified)</i>
+ ⟕ <b>Location names</b>    state / district / village
+ ⟕ <b>Subdistrict key</b>   1-to-many → parent with the
+                     largest source population
+ ⟕ <b>VIIRS 2021</b>        median-masked annual radiance
+                     <i>(exact year + category)</i>
+ ⟕ <b>Spatial stats</b>     centroid lat / lon
+
+<i># left joins keep unmatched villages;</i>
+<i># missing values stay null, never 0</i>
+<i># join_audit.csv records key cardinality</i></pre>
+</div>
+<div class="foot"><span>SHRUG v2.2 · see data_quality_report.md</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Grid graph">
+<p class="kicker b">A2 · Building the grid graph</p>
+<h2 class="b" style="--d:1">OpenStreetMap power data, turned into a network we can route on</h2>
+<div class="cols">
+<ol class="steps b" style="--d:2;padding:0;margin:0" id="graph-steps"></ol>
+<div class="b" style="--d:3;display:flex;flex-direction:column;gap:18px">
+<pre class="code"><i># graph</i>
+nodes = plants ∪ substations ∪ junctions
+edges = line pieces       <i>cost = km along line</i>
+      ∪ attachments       <i>cost = km to footprint</i>
+
+<i># which substations does a plant feed?</i>
+dist = <b>multi-source Dijkstra</b>(
+         sources = all plants,
+         targets = all substations)
+reaches_plant(s) = dist(s) &lt; ∞</pre>
+<p class="callout" id="graph-callout"></p>
+</div>
+</div>
+<div class="foot"><span>minproj/osm.py · minproj/optimization.py</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Distances">
+<p class="kicker b">A3 · Distances on a sphere</p>
+<h2 class="b" style="--d:1">Exact nearest neighbours for every village, without projecting the map</h2>
+<div class="cols">
+<pre class="code b" style="--d:2"><i># embed lat/lon on the unit sphere</i>
+v = (cos φ cos λ, cos φ sin λ, sin φ)
+
+<i># chord length is monotone in arc length,</i>
+<i># so a Euclidean KD-tree finds the true</i>
+<i># great-circle nearest neighbour</i>
+c, j  = <b>cKDTree</b>(targets).query(villages)
+d_km  = 2R · arcsin(c / 2)    <i>R = 6371.0088</i>
+
+<i># substations: exact</i>
+<i># lines: vertices densified every 0.005°</i>
+<i>#        → error under ~0.25 km</i></pre>
+<div class="b" style="--d:3;display:flex;flex-direction:column;gap:18px;justify-content:center">
+<p class="callout">India spans 30° of longitude, so any single flat projection distorts distance near its edges. Working on the sphere avoids the projection and its error.</p>
+<p class="callout">The data has no feeder routes, so distances are straight lines. They rank villages by how close the grid is. Costs use them as a lower bound on line length.</p>
+</div>
+</div>
+<div class="foot"><span>minproj/feasibility.py</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Detection rules">
+<p class="kicker b">A4 · Detection rules and signal agreement</p>
+<h2 class="b" style="--d:1">The two signals mostly agree, and disagreement points to villages connected after 2011</h2>
+<div class="cols">
+<pre class="code b" style="--d:2" id="detect-code"></pre>
+<div class="agree b" style="--d:3"><p class="h3">Share of villages lit from space in 2021, by census status</p><div class="ebars" id="agree"></div><p class="callout" id="agree-callout"></p></div>
+</div>
+<div class="foot"><span>minproj/scoring.py · detect()</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Score formulas">
+<p class="kicker b">A5 · Score formulas</p>
+<h2 class="b" style="--d:1">Every component is a rank or a bounded transform, so units never mix</h2>
+<div class="cols">
+<pre class="code b" style="--d:2;font-size:13px;line-height:1.5" id="score-code"></pre>
+<div class="b" style="--d:3"><p class="h3">Median component scores by programme</p><table class="t" id="components"></table>
+<p class="callout" style="margin-top:20px">Percentile ranks are taken over all planning-eligible villages, so a score of 0.9 means "higher than 90% of villages", whatever the units.</p></div>
+</div>
+<div class="foot"><span>Nulls: missing road → 0.5, missing farm share → 0.5, missing distance → 0 proximity</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Sensitivity">
+<p class="kicker b">A6 · Feeder sensitivity</p>
+<h2 class="b" style="--d:1">The feeder limits change the plan more than any other setting</h2>
+<div class="b" style="--d:2;margin-top:24px"><p class="h3">Strategy of the still-dark villages under each feeder rule</p><table class="t" id="grid-sweep"></table>
+<p class="callout" id="grid-callout" style="margin-top:20px"></p></div>
+<div class="foot"><span>Each row is a full rescore with one parameter changed · highlighted row = current setting</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Darkness threshold">
+<p class="kicker b">A7 · Darkness threshold</p>
+<h2 class="b" style="--d:1">The darkness threshold only decides how much checking comes first</h2>
+<div class="cols">
+<div class="b" style="--d:2"><p class="h3">Census-unpowered villages vs. threshold</p><table class="t" id="rad-sweep"></table></div>
+<div class="b" style="--d:3;display:flex;flex-direction:column;justify-content:center;gap:18px"><p class="callout" id="rad-callout"></p></div>
+</div>
+<div class="foot"><span>Each row is a full rescore · highlighted row = current setting</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Robustness">
+<p class="kicker b">A8 · Robustness to weights</p>
+<h2 class="b" style="--d:1">Changing the weights moves villages near the cut-offs; most of phase 1 stays put</h2>
+<div class="cols">
+<div class="b" style="--d:2"><table class="t" id="robust"></table>
+<p class="callout" style="margin-top:22px">Phase-1 retained: share of today's phase-1 villages still in phase 1 under the alternative weights. Spearman ρ: rank correlation of all 531k priority scores.</p></div>
+<div class="b" style="--d:3;display:flex;flex-direction:column;gap:18px;justify-content:center"><p class="callout" id="robust-callout"></p>
+<p class="callout">Treat phase membership near the cut-offs as soft. Villages that stay in phase 1 under every weighting are the safest first investments.</p></div>
+</div>
+<div class="foot"><span>minproj/technical.py</span><span></span></div>
+</section>
+
+<section class="slide" aria-label="Cost assumptions">
+<p class="kicker b">A10 · Cost model and sources</p>
+<h2 class="b" style="--d:1">Unit costs, with sources and dates</h2>
+<div class="b ctg" style="--d:2" id="cost-table"></div>
+<div class="foot"><span>config/cost_assumptions.csv · minproj/costs.py · rows marked "assumption" have no public norm</span><span></span></div>
+</section>
+<section class="slide" aria-label="Phasing and reproducibility">
+<p class="kicker b">A11 · Phasing and reproducibility</p>
+<h2 class="b" style="--d:1">One command rebuilds every number in this deck</h2>
+<div class="cols">
+<pre class="code b" style="--d:2"><i># phase within each programme</i>
+r     = rank of score, descending,
+        within strategy           <i>0 … n−1</i>
+phase = 1 + ⌊ r · P / n ⌋         <i>P = <span id="P"></span></i>
+
+<i># → equal-sized waves per programme;</i>
+<i>#   every phase advances all four</i>
+
+<i># rebuild everything</i>
+<em>uv run minproj</em> --skip-inventory \
+  --osm-pbf india-261009.osm.pbf \
+  --hop-km <span id="r-hop"></span> --feeder-km <span id="r-feed"></span> \
+  --dark-radiance <span id="r-dark"></span> \
+  --weak-supply-hours <span id="r-weak"></span> \
+  --minigrid-households <span id="r-hh"></span></pre>
+<div class="b" style="--d:3"><p class="h3">Outputs</p><div class="reasons">
+<div><span>village_scores.parquet</span><span class="small">every score, class, strategy, phase</span></div>
+<div><span>investment_inputs.parquet</span><span class="small">raw inputs + distances</span></div>
+<div><span>supply_assets.parquet</span><span class="small">plants, substations, plant reach</span></div>
+<div><span>network_nodes / edges.parquet</span><span class="small">the routable graph</span></div>
+<div><span>optimization_readiness.md</span><span class="small">what blocks a cost model</span></div>
+<div><span>15 unit tests</span><span class="small">joins, routing, distances, feeders, scoring</span></div>
+</div></div>
+</div>
+<div class="foot"><span>Python · Polars · GDAL · SciPy · MapLibre</span><span></span></div>
+</section>
+
+</div></div>
+<div id="chrome"><span id="count" aria-live="polite"></span><button type="button" id="prev" aria-label="Previous slide"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><button type="button" id="next" aria-label="Next slide"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><button type="button" id="fs" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><a href="dashboard.html" aria-label="Back to dashboard"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 8 2.5 14 8M4 7v6.5h8V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+
+<script>
+(() => {
+const DECK = {{deck}};
+const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
+const C = DECK.config, S = Object.fromEntries(DECK.strategies.map(s => [s.key, s]));
+
+// Numbers
+document.querySelectorAll('[data-k]').forEach(el => el.textContent = fmt(DECK.detection[el.dataset.k] || 0));
+$('#dark-thr').textContent = C.dark_radiance;
+$('#decay').textContent = $('#decay2').textContent = C.distance_decay_km;
+$('#t-hop').textContent = C.hop_km; $('#t-feed').textContent = C.feeder_km; $('#t-hh').textContent = C.minigrid_households;
+if (DECK.feeder) {
+  const F = DECK.feeder;
+  $('#ch-saved').textContent = Math.round(100 * (1 - F.line_km / Math.max(F.direct_km, 1))) + '%';
+  $('#ch-km').textContent = `${fmt(F.line_km)} km chained vs ${fmt(F.direct_km)} km with one line each`;
+  $('#ch-vill').textContent = fmt(F.villages);
+  $('#ch-split').textContent = `${fmt(F.villages - F.chained)} straight from a substation, ${fmt(F.chained)} through a neighbouring village`;
+}
+
+// Histogram
+const hmax = Math.max(...DECK.hours);
+$('#hist').innerHTML = DECK.hours.map((v, i) => `<div class="col ${i < 2 ? 'weak' : ''}"><span class="v">${fmt(v)}</span><div class="bar grow" style="height:${100 * v / hmax}%;--d:${i}"></div></div>`).join('');
+$('#hist-x').innerHTML = DECK.hour_labels.map(l => `<span>${l} h</span>`).join('');
+
+// Worked example
+const ex = DECK.example;
+if (ex) {
+  const t = s => String(s).replace(/\b\w/g, c => c.toUpperCase());
+  $('#ex-title').textContent = `${t(ex.village_name)} scores ${Math.round(ex.priority_score)}`;
+  $('#ex-where').textContent = `${t(ex.district_name)}, ${t(ex.state_name)} · still dark · assigned to grid extension`;
+  $('#ex-facts').innerHTML = [
+    ['Population', fmt(ex.beneficiary_population)], ['Households', fmt(ex.beneficiary_households)],
+    ['Night light', ex.nighttime_radiance_mean.toFixed(2) + ' nW'], ['To substation', ex.nearest_supply_straight_line_km.toFixed(1) + ' km'],
+    ['Road', ex.last_mile_road_access.replaceAll('_', ' ')], ['Census power', 'none']
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const parts = [['Need', ex.need_score, C.w_need], ['Impact', ex.impact_score, C.w_impact], ['Feasibility', ex.feasibility_score, C.w_feasibility]];
+  $('#ex-bars').innerHTML = parts.map(([k, v, w], i) => `<div class="ebar b" style="--d:${3 + i}"><div class="lbl"><span>${k} <span class="small">× ${Math.round(w * 100)}%</span></span><span class="num">${(v * 100).toFixed(0)} → ${(v * w * 100).toFixed(1)}</span></div><div class="track"><i class="fillx" style="width:${v * 100}%;--d:${i}"></i></div></div>`).join('')
+    + `<div class="total b" style="--d:7"><span class="lead">Priority score</span><span class="num">${ex.priority_score.toFixed(1)}</span></div>`;
+}
+
+// Rollout bars (households), dark-village programmes stacked; reliability on its own scale
+function stacked(el, xel, order) {
+  const n = C.phases, tot = [...Array(n)].map((_, p) => order.reduce((a, k) => a + DECK.rollout[k][p][1], 0)), tmax = Math.max(...tot);
+  $(el).innerHTML = tot.map((t, p) => `<div class="col"><span class="tot">${fmt(t)}</span>${order.slice().reverse().map(k => { const h = DECK.rollout[k][p][1]; return `<div class="seg grow ${S[k].mark === 'ring' ? 'ring' : ''}" style="height:${86 * h / tmax}%;background:${S[k].color};--d:${p}" title="${S[k].label}, phase ${p + 1}: ${fmt(h)} households"></div>`; }).join('')}</div>`).join('');
+  $(xel).innerHTML = tot.map((_, p) => `<span>Phase ${p + 1}</span>`).join('');
+  return tot.reduce((a, b) => a + b, 0);
+}
+const dark = ['grid_extension', 'mini_grid', 'solar_home_systems'];
+stacked('#roll', '#roll-x', dark);
+$('#rel-total').textContent = fmt(stacked('#roll2', '#roll2-x', ['reliability_upgrade']));
+$('#roll-legend').innerHTML = dark.map(k => `<span><i class="sw" style="--c:${S[k].color}"></i>${S[k].label}</span>`).join('');
+
+
+// Technical appendix
+const T = DECK.tech || {};
+const pct = v => (100 * v).toFixed(1) + '%';
+if (T.funnel) {
+  const f = T.funnel, steps = [['SHRUG primary records', f.raw], ['Named villages', f.named], ['Planning-eligible', f.eligible]];
+  $('#funnel').innerHTML = steps.map(([k, v], i) => `<div class="fstep"><div class="fl"><span>${k}</span><span class="num">${fmt(v)}</span></div><div class="track"><i class="fillx" style="width:${100 * v / f.raw}%;--d:${i}"></i></div></div>`).join('');
+  const names = {missing_domestic_electricity: 'Census power field missing', below_min_population: 'Population below ' + 50, below_min_households: 'Households below ' + 10, implausible_population_household_ratio: 'Implausible people per household', incomplete_subdistrict_mapping: 'No subdistrict', negative_demographics: 'Negative demographics', uninhabited: 'Uninhabited'};
+  $('#reasons').innerHTML = f.reasons.map(([k, v]) => `<div><span>${names[k] || k}</span><span class="num">${fmt(v)}</span></div>`).join('');
+}
+if (T.grid) {
+  const g = T.grid;
+  $('#graph-steps').innerHTML = [
+    [`Read <b>plants and substations</b> (footprints + nodes) with GDAL's OSM driver; drop nodes inside a same-type footprint`, `${fmt(g.plants)} + ${fmt(g.substations)}`],
+    [`Read <b>power lines, minor lines, cables</b>; snap shared vertices at 1e-7° to recover OSM node identity`, `${fmt(g.line_km)} km`],
+    [`<b>Split lines</b> at every endpoint and shared vertex → junction nodes`, `${fmt(g.junctions)}`],
+    [`Each split becomes an <b>edge</b> weighted by its length`, `${fmt(g.line_pieces)}`],
+    [`<b>Attach</b> every junction within a facility's footprint radius + 0.3 km`, `${fmt(g.attachments)}`],
+    [`<b>Dijkstra</b> from all plants: substations a plant reaches`, `${fmt(g.substations_linked)}`],
+  ].map(([t, n]) => `<li><span>${t}</span><span class="num">${n}</span></li>`).join('');
+  $('#graph-callout').innerHTML = `<b>${pct(g.substations_linked / g.substations)}</b> of substations connect to a plant through mapped lines. The rest sit on unmapped or broken segments, so grid extension only counts a substation if it is linked.`;
+}
+$('#detect-code').innerHTML = `<i># per planning-eligible village</i>
+power = census 2011 domestic power (0/1)
+light = VIIRS 2021 median-masked radiance
+hours = mean(summer hours, winter hours)
+
+<b>if</b> power = 0 <b>and</b> light ≤ ${C.dark_radiance}  → <em>still dark</em>
+<b>if</b> power = 0 <b>and</b> light &gt; ${C.dark_radiance}  → <em>likely electrified</em>
+<b>if</b> power = 1 <b>and</b> hours &lt; ${C.weak_supply_hours}    → <em>weak supply</em>
+<b>else</b>                           → <em>served</em>
+
+<i># radiance deciles across villages (nW/cm²/sr)</i>
+<i># p10 ${T.radiance_quantiles?.[0]}  p25 ${T.radiance_quantiles?.[1]}  p50 ${T.radiance_quantiles?.[2]}</i>
+<i># p75 ${T.radiance_quantiles?.[3]}  p90 ${T.radiance_quantiles?.[4]}</i>`;
+if (T.agreement) {
+  const lab = {0: 'Census: no power', 1: 'Census: powered'};
+  $('#agree').innerHTML = T.agreement.map((r, i) => `<div class="ebar"><div class="lbl"><span>${lab[r.census_power]} <span class="small">n = ${fmt(r.villages)}</span></span><span class="num">${pct(r.lit_share)}</span></div><div class="track"><i class="fillx" style="width:${100 * r.lit_share}%;--d:${i}"></i></div></div>`).join('');
+  const off = T.agreement.find(r => r.census_power === 0), on = T.agreement.find(r => r.census_power === 1);
+  if (off && on) $('#agree-callout').innerHTML = `Powered villages are lit more often (<b>${pct(on.lit_share)}</b> vs <b>${pct(off.lit_share)}</b>), so the signals point the same way. Most villages the census listed as unpowered are lit by 2021, which fits the 2017-19 household electrification drive. Those villages go to <b>verify first</b> and get a site check before any build programme.`;
+}
+$('#score-code').innerHTML = `<i># percentile rank over eligible villages</i>
+rank(x) = (ordinal_rank(x) − 1) / (n − 1)
+
+access_gap  = 1                  <i>if unpowered</i>
+            = 1 − hours / 24     <i>otherwise</i>
+darkness    = 1 − rank(radiance)
+<b>need</b>        = mean(access_gap, darkness)
+
+size        = rank(households)
+productive  = (cultivators + agri labourers) / workers
+<b>impact</b>      = 0.7·size + 0.3·productive
+
+road        = 1 all-weather · 0 none
+proximity   = exp(−km / ${C.distance_decay_km})
+<b>feasibility</b> = 0.5·road + 0.5·proximity
+
+<b>priority</b> = 100 · (${C.w_need}·need + ${C.w_impact}·impact + ${C.w_feasibility}·feasibility)`;
+if (T.components) {
+  const order = ['grid_extension', 'mini_grid', 'solar_home_systems', 'reliability_upgrade', 'verify_first'];
+  const rows = order.map(k => T.components.find(c => c.strategy === k)).filter(Boolean);
+  $('#components').innerHTML = `<tr><th>Programme</th><th>Need</th><th>Impact</th><th>Feasibility</th></tr>` + rows.map(r => `<tr><td>${S[r.strategy].label}</td><td>${r.need_score_med.toFixed(2)}</td><td>${r.impact_score_med.toFixed(2)}</td><td>${r.feasibility_score_med.toFixed(2)}</td></tr>`).join('');
+}
+if (T.grid_sweep) {
+  $('#grid-sweep').innerHTML = `<tr><th>Feeder rule</th><th>Grid ext.</th><th>New line km</th><th>Mini-grid</th><th>Solar</th></tr>` + T.grid_sweep.map(r => `<tr class="${r.current ? 'base' : ''}"><td>${r.label}</td><td>${fmt(r.grid_extension)}</td><td>${fmt(r.line_km)}</td><td>${fmt(r.mini_grid)}</td><td>${fmt(r.solar_home_systems)}</td></tr>`).join('');
+  const direct = T.grid_sweep.find(r => r.label.startsWith('Direct') && r.label.includes(' ' + C.hop_km + ' ')) || T.grid_sweep[1], cur = T.grid_sweep.find(r => r.current), tap = T.grid_sweep[T.grid_sweep.length - 1];
+  if (cur && direct) $('#grid-callout').innerHTML = `Chaining reaches <b>${fmt(cur.grid_extension)}</b> villages against <b>${fmt(direct.grid_extension)}</b> with direct lines at the same span limit. Letting dark villages also tap their already-powered neighbours would put <b>${fmt(tap.grid_extension)}</b> on the grid, but only if those local lines have spare capacity, which the data cannot show. Set these limits with a utility.`;
+  $('#rad-sweep').innerHTML = `<tr><th>Dark if ≤</th><th>Still dark</th><th>Verify first</th></tr>` + T.radiance_sweep.map(r => `<tr class="${r.value === C.dark_radiance ? 'base' : ''}"><td>${r.value} nW</td><td>${fmt(r.persistent_gap)}</td><td>${fmt(r.likely_electrified)}</td></tr>`).join('');
+  $('#rad-callout').innerHTML = `The threshold moves villages between "still dark" and "verify first". The total of census-unpowered villages stays the same, so the setting only decides how much field checking comes first.`;
+}
+if (T.robustness) {
+  $('#robust').innerHTML = `<tr><th>Alternative weights</th><th>Phase 1 kept</th><th style="text-transform:none">Spearman ρ</th></tr>` + T.robustness.map(r => `<tr><td>${r.label}</td><td>${pct(r.phase_one_kept)}</td><td>${r.spearman.toFixed(3)}</td></tr>`).join('');
+  const eq = T.robustness[0], lo = T.robustness.reduce((m, r) => r.phase_one_kept < m.phase_one_kept ? r : m);
+  $('#robust-callout').innerHTML = `Equal weights keep <b>${pct(eq.phase_one_kept)}</b> of phase 1. The alternative that moves it most (${lo.label.toLowerCase()}) still keeps <b>${pct(lo.phase_one_kept)}</b>.`;
+}
+// Budget slide
+{
+  const order = ['grid_extension', 'mini_grid', 'solar_home_systems', 'reliability_upgrade'];
+  const tot = [...Array(C.phases)].map((_, p) => order.reduce((a, k) => a + DECK.rollout[k][p][2], 0)), tmax = Math.max(...tot, 1);
+  $('#broll').innerHTML = tot.map((t, p) => `<div class="col"><span class="tot">₹${fmt(t)} cr</span>${order.slice().reverse().map(k => { const v = DECK.rollout[k][p][2]; return `<div class="seg grow ${S[k].mark === 'ring' ? 'ring' : ''}" style="height:${86 * v / tmax}%;background:${S[k].color};--d:${p}" title="${S[k].label}, phase ${p + 1}: ₹${fmt(v)} crore"></div>`; }).join('')}</div>`).join('');
+  $('#broll-x').innerHTML = tot.map((_, p) => `<span>Phase ${p + 1}</span>`).join('');
+  $('#broll-legend').innerHTML = order.map(k => `<span><i class="sw ${S[k].mark === 'ring' ? 'ring' : ''}" style="--c:${S[k].color}"></i>${S[k].label}</span>`).join('');
+  const ph = DECK.per_household || {}, keys = ['grid_extension', 'mini_grid', 'solar_home_systems'].filter(k => ph[k]), pmax = Math.max(...keys.map(k => ph[k]), 1);
+  $('#perhh').innerHTML = keys.map((k, i) => `<div class="ebar"><div class="lbl"><span>${S[k].label}</span><span class="num">₹${fmt(ph[k])}</span></div><div class="track"><i class="fillx" style="width:${100 * ph[k] / pmax}%;background:${S[k].color};--d:${i}"></i></div></div>`).join('');
+  if (ph.solar_home_systems && ph.mini_grid) $('#perhh-callout').innerHTML = `At these unit costs a solar home system is the cheapest way to light a home. It is a DC kit of about ${DECK.costs.shs_wp_per_household} Wp, though. Mini-grids and the grid cost more per household and can also run 3-phase loads such as pumps and mills.`;
+}
+if (DECK.cost_sources) {
+  const unit = r => r.unit.replace('INR', '₹');
+  const half = Math.ceil(DECK.cost_sources.length / 2);
+  const cell = r => `<div class="ci"><div class="ch"><b>${r.item.replaceAll('_', ' ')}</b><span>${r.value < 10 ? r.value : fmt(r.value)} ${unit(r)}</span></div><div class="cs">${r.kind === 'assumption' ? '<span class="as">assumption</span> · ' : ''}${r.source}${r.as_of ? ' · ' + r.as_of : ''}</div></div>`;
+  $('#cost-table').innerHTML = `<div>${DECK.cost_sources.slice(0, half).map(cell).join('')}</div><div>${DECK.cost_sources.slice(half).map(cell).join('')}</div>`;
+}
+$('#P').textContent = C.phases; $('#r-hop').textContent = C.hop_km; $('#r-feed').textContent = C.feeder_km; $('#r-dark').textContent = C.dark_radiance; $('#r-weak').textContent = C.weak_supply_hours; $('#r-hh').textContent = C.minigrid_households;
+
+// Title dots: a stylised scatter that lights up
+const dots = $('#title-dots'); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const cols = ['#f2b632', '#9085e9', '#199e70', '#f0efec'];
+let svg = '';
+for (let i = 0; i < 140; i++) { const x = 20 + rnd() * 480, y = 20 + rnd() * 380, c = cols[Math.floor(rnd() * 4)], r = 2 + rnd() * 4, d = (rnd() * 2.4).toFixed(2);
+  svg += c === '#f0efec' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-opacity=".5"><animate attributeName="opacity" values="0;1" dur=".6s" begin="${d}s" fill="freeze"/></circle>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="0"><animate attributeName="opacity" values="0;.9" dur=".6s" begin="${d}s" fill="freeze"/></circle>`; }
+dots.innerHTML = svg;
+
+// Navigation
+const slides = [...document.querySelectorAll('.slide')], stage = $('#stage');
+let cur = Math.min(slides.length - 1, Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => { s.classList.toggle('on', k === cur); s.setAttribute('aria-hidden', k !== cur); });
+  $('#count').textContent = `${cur + 1} / ${slides.length}`;
+  $('#bar').style.width = (100 * (cur + 1) / slides.length) + '%';
+  history.replaceState(null, '', '#' + (cur + 1));
+}
+function fit() { const k = Math.min(innerWidth / 1280, innerHeight / 720) * .96; stage.style.transform = `scale(${k})`; }
+addEventListener('resize', fit); fit();
+addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key === 'f') toggleFs();
+});
+function toggleFs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+$('#prev').onclick = () => show(cur - 1); $('#next').onclick = () => show(cur + 1); $('#fs').onclick = toggleFs;
+let sx = null; addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive: true});
+addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); sx = null; });
+addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1)); if (n && n - 1 !== cur) show(n - 1); });
+requestAnimationFrame(() => show(cur));
+})();
+</script>
+</body>
+</html>

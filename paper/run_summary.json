@@ -1,0 +1,604 @@
+{
+  "stages": [
+    {
+      "stage": "Read SHRUG tables and join on shrid2",
+      "seconds": 5.3
+    },
+    {
+      "stage": "Stage public data",
+      "seconds": 0.0
+    },
+    {
+      "stage": "Build the network graph and grid distances",
+      "seconds": 3.5
+    },
+    {
+      "stage": "Detect gaps, chain feeders, score and phase",
+      "seconds": 1.0
+    },
+    {
+      "stage": "Price the plan",
+      "seconds": 0.3
+    },
+    {
+      "stage": "Sensitivity and robustness reruns",
+      "seconds": 17.7
+    }
+  ],
+  "joins": [
+    {
+      "dataset": "shrid_pc11subdist_key.dta (relationship audit)",
+      "join_keys": "shrid2",
+      "expected_cardinality": "observed one-to-many; canonicalized",
+      "left_rows": 596393,
+      "right_rows": 597401,
+      "left_duplicate_keys": 0,
+      "right_duplicate_keys": 1008,
+      "unmatched_left_rows": 0,
+      "output_rows": 596393,
+      "selection": "largest summed source-census population; single mapping fallback",
+      "matched_rows": 596393
+    },
+    {
+      "dataset": "pc11_vd_clean_shrid.dta",
+      "join_keys": "shrid2",
+      "expected_cardinality": "one_to_one",
+      "left_rows": 596393,
+      "right_rows": 588973,
+      "left_duplicate_keys": 0,
+      "right_duplicate_keys": 0,
+      "unmatched_left_rows": 7420,
+      "output_rows": 596393,
+      "selection": "",
+      "matched_rows": 588973
+    },
+    {
+      "dataset": "shrid_loc_names.dta",
+      "join_keys": "shrid2",
+      "expected_cardinality": "one_to_one",
+      "left_rows": 596393,
+      "right_rows": 596389,
+      "left_duplicate_keys": 0,
+      "right_duplicate_keys": 0,
+      "unmatched_left_rows": 4,
+      "output_rows": 596393,
+      "selection": "",
+      "matched_rows": 596389
+    },
+    {
+      "dataset": "canonical 2011 subdistrict",
+      "join_keys": "shrid2",
+      "expected_cardinality": "one_to_one",
+      "left_rows": 596393,
+      "right_rows": 596393,
+      "left_duplicate_keys": 0,
+      "right_duplicate_keys": 0,
+      "unmatched_left_rows": 0,
+      "output_rows": 596393,
+      "selection": "",
+      "matched_rows": 596393
+    },
+    {
+      "dataset": "viirs_annual_shrid.dta",
+      "join_keys": "shrid2",
+      "expected_cardinality": "one_to_one",
+      "left_rows": 596393,
+      "right_rows": 596173,
+      "left_duplicate_keys": 0,
+      "right_duplicate_keys": 0,
+      "unmatched_left_rows": 220,
+      "output_rows": 596393,
+      "selection": "year=2021; category=median-masked",
+      "matched_rows": 596173
+    },
+    {
+      "dataset": "shrid2_spatial_stats.dta",
+      "join_keys": "shrid2",
+      "expected_cardinality": "one_to_one",
+      "left_rows": 596393,
+      "right_rows": 596358,
+      "left_duplicate_keys": 0,
+      "right_duplicate_keys": 0,
+      "unmatched_left_rows": 35,
+      "output_rows": 596393,
+      "selection": "",
+      "matched_rows": 596358
+    }
+  ],
+  "funnel": {
+    "raw_records": 596393,
+    "named_villages": 588720,
+    "planning_eligible": 531427,
+    "exclusions": {
+      "missing_domestic_electricity": 37587,
+      "below_min_population": 19499,
+      "below_min_households": 17916,
+      "implausible_population_household_ratio": 86
+    }
+  },
+  "grid": {
+    "plants": 4017,
+    "substations": 17035,
+    "junctions": 73170,
+    "line_pieces": 78507,
+    "line_km": 477825,
+    "attachments": 73785,
+    "substations_linked": 11159
+  },
+  "detection": {
+    "likely_electrified": 33776,
+    "persistent_gap": 26299,
+    "served": 366322,
+    "weak_supply": 105030
+  },
+  "agreement": [
+    {
+      "census_power": 0,
+      "villages": 60043,
+      "lit_share": 0.5625,
+      "median_radiance": 0.396
+    },
+    {
+      "census_power": 1,
+      "villages": 471181,
+      "lit_share": 0.7413,
+      "median_radiance": 0.649
+    }
+  ],
+  "score_quantiles": {
+    "q": [
+      0.1,
+      0.25,
+      0.5,
+      0.75,
+      0.9
+    ],
+    "need_score": [
+      0.2772,
+      0.3922,
+      0.51,
+      0.6397,
+      0.7817
+    ],
+    "impact_score": [
+      0.1935,
+      0.3262,
+      0.5056,
+      0.6795,
+      0.7902
+    ],
+    "feasibility_score": [
+      0.2205,
+      0.3818,
+      0.7386,
+      0.8407,
+      0.9047
+    ],
+    "priority_score": [
+      39.0277,
+      46.557,
+      54.9598,
+      62.6557,
+      68.4442
+    ]
+  },
+  "score_spearman": {
+    "need_score": {
+      "need_score": 1.0,
+      "impact_score": -0.229,
+      "feasibility_score": -0.407,
+      "priority_score": 0.293
+    },
+    "impact_score": {
+      "need_score": -0.229,
+      "impact_score": 1.0,
+      "feasibility_score": 0.3,
+      "priority_score": 0.698
+    },
+    "feasibility_score": {
+      "need_score": -0.407,
+      "impact_score": 0.3,
+      "feasibility_score": 1.0,
+      "priority_score": 0.457
+    },
+    "priority_score": {
+      "need_score": 0.293,
+      "impact_score": 0.698,
+      "feasibility_score": 0.457,
+      "priority_score": 1.0
+    }
+  },
+  "feeders": {
+    "villages": 8141,
+    "direct_from_substation": 708,
+    "chained": 7433,
+    "new_line_km": 26855,
+    "direct_line_km": 91982,
+    "span_km_quantiles": [
+      0.91,
+      1.32,
+      2.3,
+      4.72,
+      7.63
+    ],
+    "route_km_max": 20.0
+  },
+  "strategy_phase": [
+    {
+      "strategy": "grid_extension",
+      "phase": 1,
+      "villages": 457,
+      "households": 102868.0,
+      "crore": 294.1926202616201
+    },
+    {
+      "strategy": "grid_extension",
+      "phase": 2,
+      "villages": 1139,
+      "households": 161108.0,
+      "crore": 515.813454076556
+    },
+    {
+      "strategy": "grid_extension",
+      "phase": 3,
+      "villages": 2124,
+      "households": 222786.0,
+      "crore": 784.0537265771379
+    },
+    {
+      "strategy": "grid_extension",
+      "phase": 4,
+      "villages": 4421,
+      "households": 353166.0,
+      "crore": 1395.5859616746661
+    },
+    {
+      "strategy": "mini_grid",
+      "phase": 1,
+      "villages": 661,
+      "households": 262592.0,
+      "crore": 1017.4224712751615
+    },
+    {
+      "strategy": "mini_grid",
+      "phase": 2,
+      "villages": 661,
+      "households": 167300.0,
+      "crore": 644.7742889614693
+    },
+    {
+      "strategy": "mini_grid",
+      "phase": 3,
+      "villages": 661,
+      "households": 158885.0,
+      "crore": 611.2710233002716
+    },
+    {
+      "strategy": "mini_grid",
+      "phase": 4,
+      "villages": 660,
+      "households": 140744.0,
+      "crore": 537.2660214064714
+    },
+    {
+      "strategy": "reliability_upgrade",
+      "phase": 1,
+      "villages": 26258,
+      "households": 14502501.0,
+      "crore": 638.1801562439999
+    },
+    {
+      "strategy": "reliability_upgrade",
+      "phase": 2,
+      "villages": 26257,
+      "households": 8413622.0,
+      "crore": 638.155852026
+    },
+    {
+      "strategy": "reliability_upgrade",
+      "phase": 3,
+      "villages": 26258,
+      "households": 4922480.0,
+      "crore": 638.1801562439999
+    },
+    {
+      "strategy": "reliability_upgrade",
+      "phase": 4,
+      "villages": 26257,
+      "households": 2679791.0,
+      "crore": 638.155852026
+    },
+    {
+      "strategy": "solar_home_systems",
+      "phase": 1,
+      "villages": 3879,
+      "households": 290635.0,
+      "crore": 695.1256
+    },
+    {
+      "strategy": "solar_home_systems",
+      "phase": 2,
+      "villages": 3879,
+      "households": 232004.0,
+      "crore": 557.69105
+    },
+    {
+      "strategy": "solar_home_systems",
+      "phase": 3,
+      "villages": 3879,
+      "households": 189263.0,
+      "crore": 456.23517499999997
+    },
+    {
+      "strategy": "solar_home_systems",
+      "phase": 4,
+      "villages": 3878,
+      "households": 141227.0,
+      "crore": 337.488875
+    }
+  ],
+  "budget": {
+    "total_crore": 10399.6,
+    "components_crore": {
+      "line": 1262.0,
+      "distribution": 4736.8,
+      "connections": 627.8,
+      "generation": 3773.0
+    }
+  },
+  "sensitivity": {
+    "feeder": [
+      {
+        "label": "Direct only, \u2264 5 km",
+        "current": false,
+        "line_km": 1480,
+        "grid_extension": 482,
+        "mini_grid": 4107,
+        "solar_home_systems": 21710
+      },
+      {
+        "label": "Direct only, \u2264 10 km",
+        "current": false,
+        "line_km": 13892,
+        "grid_extension": 3069,
+        "mini_grid": 3589,
+        "solar_home_systems": 19641
+      },
+      {
+        "label": "Direct only, \u2264 15 km",
+        "current": false,
+        "line_km": 40995,
+        "grid_extension": 7699,
+        "mini_grid": 2705,
+        "solar_home_systems": 15895
+      },
+      {
+        "label": "Chained, spans \u2264 5 km, route \u2264 20 km",
+        "current": false,
+        "line_km": 6281,
+        "grid_extension": 3165,
+        "mini_grid": 3589,
+        "solar_home_systems": 19545
+      },
+      {
+        "label": "Chained, spans \u2264 10 km, route \u2264 20 km",
+        "current": true,
+        "line_km": 26855,
+        "grid_extension": 8141,
+        "mini_grid": 2643,
+        "solar_home_systems": 15515
+      },
+      {
+        "label": "Chained, spans \u2264 15 km, route \u2264 20 km",
+        "current": false,
+        "line_km": 46004,
+        "grid_extension": 10684,
+        "mini_grid": 2157,
+        "solar_home_systems": 13458
+      },
+      {
+        "label": "Chained + tap powered villages",
+        "current": false,
+        "line_km": 45778,
+        "grid_extension": 25954,
+        "mini_grid": 14,
+        "solar_home_systems": 331
+      }
+    ],
+    "radiance": [
+      {
+        "value": 0.1,
+        "persistent_gap": 21597,
+        "likely_electrified": 38478
+      },
+      {
+        "value": 0.25,
+        "persistent_gap": 26299,
+        "likely_electrified": 33776
+      },
+      {
+        "value": 0.5,
+        "persistent_gap": 32552,
+        "likely_electrified": 27523
+      },
+      {
+        "value": 1.0,
+        "persistent_gap": 44463,
+        "likely_electrified": 15612
+      }
+    ],
+    "weights": [
+      {
+        "label": "Equal weights",
+        "phase_one_kept": 0.9261,
+        "spearman": 0.9741
+      },
+      {
+        "label": "Need-heavy 60/25/15",
+        "phase_one_kept": 0.7556,
+        "spearman": 0.8186
+      },
+      {
+        "label": "Feasibility-heavy 25/25/50",
+        "phase_one_kept": 0.7961,
+        "spearman": 0.8792
+      }
+    ]
+  },
+  "config": {
+    "dark_radiance": 0.25,
+    "weak_supply_hours": 8.0,
+    "hop_km": 10.0,
+    "feeder_km": 20.0,
+    "tap_powered_villages": false,
+    "distance_decay_km": 15.0,
+    "minigrid_households": 150,
+    "w_need": 0.4,
+    "w_impact": 0.35,
+    "w_feasibility": 0.25,
+    "phases": 4
+  },
+  "cost_sources": [
+    {
+      "item": "line_11kv_per_km",
+      "value": 469933.14,
+      "unit": "INR per km",
+      "kind": "published",
+      "source": "DHBVN Cost Data Book FY2023-24, item 3: one km HT line, ACSR 50 mm2, 70 m span, rural",
+      "source_url": "https://www.dhbvn.org.in/staticContent/tender/Cost_Data_Book_2023-24.pdf",
+      "as_of": "2023-04-01",
+      "note": "Supply + erection + 16.5% overhead; rate list valid Oct 2022 to Mar 2023"
+    },
+    {
+      "item": "lt_line_per_km",
+      "value": 496152.04,
+      "unit": "INR per km",
+      "kind": "published",
+      "source": "DHBVN Cost Data Book FY2023-24, item 15: one km LT line, 9 m pole, ACSR 80 mm2, 3-phase 4-wire with guarding",
+      "source_url": "https://www.dhbvn.org.in/staticContent/tender/Cost_Data_Book_2023-24.pdf",
+      "as_of": "2023-04-01",
+      "note": "Supply + erection + 16.5% overhead"
+    },
+    {
+      "item": "dt_25kva",
+      "value": 173118.72,
+      "unit": "INR per transformer",
+      "kind": "published",
+      "source": "DHBVN Cost Data Book FY2023-24, item 4: pole-mounting substation with 25 kVA transformer, rural",
+      "source_url": "https://www.dhbvn.org.in/staticContent/tender/Cost_Data_Book_2023-24.pdf",
+      "as_of": "2023-04-01",
+      "note": "Supply + erection + 16.5% overhead"
+    },
+    {
+      "item": "dt_63kva",
+      "value": 243042.18,
+      "unit": "INR per transformer",
+      "kind": "published",
+      "source": "DHBVN Cost Data Book FY2023-24, item 5: pole-mounting substation with 63 kVA transformer",
+      "source_url": "https://www.dhbvn.org.in/staticContent/tender/Cost_Data_Book_2023-24.pdf",
+      "as_of": "2023-04-01",
+      "note": "Used for reliability upgrades (transformer augmentation)"
+    },
+    {
+      "item": "household_connection",
+      "value": 4000.0,
+      "unit": "INR per household",
+      "kind": "published",
+      "source": "Brookings, 'Can the Saubhagya scheme work?': average about Rs 4,000 per home including meter and limited in-home wiring",
+      "source_url": "https://www.brookings.edu/articles/can-the-saubhagya-scheme-work/",
+      "as_of": "2017-10-01",
+      "note": "Service drop + meter + single-point wiring"
+    },
+    {
+      "item": "solar_pack_per_w",
+      "value": 94.0,
+      "unit": "INR per W",
+      "kind": "published",
+      "source": "MNRE benchmark cost FY2021-22: standalone solar systems/packs up to 10 kW with 6 h battery, general category states",
+      "source_url": "https://www.mercomindia.com/new-benchmark-costs-off-grid-solar-2022",
+      "as_of": "2021-08-18",
+      "note": "Includes installation, transport, insurance and 5-year maintenance; excludes GST"
+    },
+    {
+      "item": "solar_pack_per_w_special",
+      "value": 103.0,
+      "unit": "INR per W",
+      "kind": "published",
+      "source": "MNRE benchmark cost FY2021-22: as above, north-eastern and hilly states, islands and UTs",
+      "source_url": "https://www.mercomindia.com/new-benchmark-costs-off-grid-solar-2022",
+      "as_of": "2021-08-18",
+      "note": "Excludes GST"
+    },
+    {
+      "item": "minigrid_per_w",
+      "value": 84.0,
+      "unit": "INR per W",
+      "kind": "published",
+      "source": "MNRE benchmark cost FY2021-22: standalone solar systems above 10 kW up to 25 kW with 6 h battery, general category states",
+      "source_url": "https://www.mercomindia.com/new-benchmark-costs-off-grid-solar-2022",
+      "as_of": "2021-08-18",
+      "note": "Applied to mini-grid generation and storage; excludes GST"
+    },
+    {
+      "item": "minigrid_per_w_special",
+      "value": 92.0,
+      "unit": "INR per W",
+      "kind": "published",
+      "source": "MNRE benchmark cost FY2021-22: above 10 kW up to 25 kW, north-eastern and hilly states, islands and UTs",
+      "source_url": "https://www.mercomindia.com/new-benchmark-costs-off-grid-solar-2022",
+      "as_of": "2021-08-18",
+      "note": "Excludes GST"
+    },
+    {
+      "item": "shs_wp_per_household",
+      "value": 250.0,
+      "unit": "Wp per household",
+      "kind": "published",
+      "source": "Saubhagya FAQ (Ministry of Power, PIB): SPV standalone power packs of 200 to 300 W with battery backup",
+      "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2021/dec/doc2021122921.pdf",
+      "as_of": "2021-12-29",
+      "note": "Midpoint of the 200-300 W range"
+    },
+    {
+      "item": "households_per_dt",
+      "value": 50.0,
+      "unit": "households per 25 kVA transformer",
+      "kind": "assumption",
+      "source": "Design assumption: about 0.5 kVA diversified demand per rural household",
+      "source_url": null,
+      "as_of": null,
+      "note": "No public per-household sizing norm found; change here"
+    },
+    {
+      "item": "lt_km_per_dt",
+      "value": 1.0,
+      "unit": "km of LT line per transformer",
+      "kind": "assumption",
+      "source": "Design assumption: one LT spur of about 1 km per 25 kVA transformer",
+      "source_url": null,
+      "as_of": null,
+      "note": "Village LT layout is not in any public dataset"
+    },
+    {
+      "item": "minigrid_kwh_per_household_day",
+      "value": 1.0,
+      "unit": "kWh per household per day",
+      "kind": "assumption",
+      "source": "Service level at the ESMAP Multi-Tier Framework Tier 3 daily-capacity threshold (Bhatia and Angelou 2015, ESMAP Technical Report 008/15); threshold not re-verified against the report text",
+      "source_url": "http://hdl.handle.net/10986/24368",
+      "as_of": "2015-07-01",
+      "note": "Sizes mini-grid generation with NASA POWER irradiance"
+    },
+    {
+      "item": "minigrid_performance_ratio",
+      "value": 0.75,
+      "unit": "ratio",
+      "kind": "assumption",
+      "source": "Typical PV performance ratio including battery round-trip losses",
+      "source_url": null,
+      "as_of": null,
+      "note": null
+    }
+  ],
+  "osm_as_of": "2026-10-09"
+}

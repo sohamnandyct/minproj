@@ -1,0 +1,45 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Tool caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Raw SHRUG inputs and boundary GeoPackages (~6 GB); README and .bib stay tracked
+data/*.dta
+data/*.gpkg
+
+# Regenerable OSM / NASA POWER staging (minproj --osm-pbf)
+data/external/*.parquet
+data/external/*.pbf
+
+# Regenerable projected Stata caches
+output/cache/
+
+# Pipeline outputs: large tables and the generated dashboard payload
+output/*.parquet
+output/dashboard_data.js
+
+# Typst page renders
+paper/build/
+
+# Editor / OS
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

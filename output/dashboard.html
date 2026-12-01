@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Rural Electrification Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{
+  --ground:#0b0d10;--surface:#14171c;--raised:#1b1f26;--line:#272c34;
+  --ink:#f0efec;--ink-2:#c3c2b7;--ink-3:#8d8c84;--accent:#f2b632;--off:#e5484d;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:#f5c95c}a:hover{color:#fbe2a3}
+.num,dd,.count,td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:20;background:rgba(11,13,16,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:24px;min-height:56px;flex-wrap:wrap}
+.brand{font:600 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-right:auto}
+nav.top a{color:var(--ink-2);text-decoration:none;font-size:14px;padding:8px 0}
+nav.top a:hover{color:var(--ink)}
+nav.top a.cta{color:var(--ground);background:var(--ink);padding:8px 14px;border-radius:6px;font-weight:600}
+nav.top a.cta:hover{background:#fff}
+
+/* hero */
+.hero{padding:72px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:56px;align-items:end}
+.detect{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px}
+.detect h2{font-size:15px;font-weight:600;margin:0 0 2px}
+.detect>p{color:var(--ink-3);font-size:13px;margin:0 0 16px}
+.drow+.drow{margin-top:14px}
+.drow .dl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.drow .dl .num{color:var(--ink-2)}
+.dtrack{height:8px;background:var(--ground);border-radius:4px;overflow:hidden}
+.dtrack i{display:block;height:100%;border-radius:4px;transform-origin:left;animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+.drow:nth-child(3) i{animation-delay:.1s}.drow:nth-child(4) i{animation-delay:.2s}.drow:nth-child(5) i{animation-delay:.3s}
+.drow small{display:block;color:var(--ink-3);font-size:12px;margin-top:4px}
+@keyframes grow{from{transform:scaleX(0)}}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:clamp(34px,4.6vw,58px);line-height:1.04;letter-spacing:-.025em;font-weight:700;margin:14px 0 18px;max-width:18ch}
+.hero h1 em{font-style:normal;color:var(--ink-3)}
+.hero p.lede{font-size:clamp(17px,1.6vw,20px);color:var(--ink-2);max-width:62ch;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:40px}
+.kpi{background:var(--surface);padding:20px 22px}
+.kpi .count{display:block;font-size:34px;font-weight:500;letter-spacing:-.02em;line-height:1.1}
+.kpi span{color:var(--ink-2);font-size:14px}
+.kpi small{display:block;color:var(--ink-3);font-size:13px;margin-top:4px}
+
+/* map */
+.map-section{position:relative;height:min(82vh,860px);min-height:560px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#map{position:absolute;inset:0;background:#0e1013}
+.panel{position:absolute;z-index:5;top:16px;left:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;background:rgba(20,23,28,.94);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel h2{font-size:17px;margin:0 0 2px}
+.panel .hint{color:var(--ink-3);font-size:13px;margin:0 0 14px}
+.legend{display:flex;flex-direction:column;gap:2px;margin:0 0 16px;padding:0;list-style:none}
+.legend button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:9px 8px;border-radius:7px;cursor:pointer;min-height:44px;font-size:14px}
+.legend button:hover{background:var(--raised)}
+.legend button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.legend button[aria-pressed=false]{opacity:.38}
+.legend .count{font-size:13px;color:var(--ink-2)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--ground)}
+.sw.ring{background:transparent;border:2px solid var(--c);box-shadow:none}
+.sw.sq{border-radius:2px;width:9px;height:9px;transform:rotate(45deg)}
+.timeline{border-top:1px solid var(--line);padding-top:14px}
+.timeline .row{display:flex;gap:6px;align-items:center}
+.play{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--ground);font-weight:600;font-size:14px;cursor:pointer}
+.play:hover{background:#fff}.play:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.phase{all:unset;box-sizing:border-box;flex:1;height:44px;border-radius:8px;border:1px solid var(--line);text-align:center;font:500 14px var(--mono);cursor:pointer;color:var(--ink-2)}
+.phase:hover{border-color:var(--ink-3);color:var(--ink)}
+.phase[aria-pressed=true]{background:var(--raised);border-color:var(--accent);color:var(--accent)}
+.phase.future{opacity:.3}
+.phase.done{color:var(--ink);border-color:#4a4224}
+.explain-opt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-top:12px;cursor:pointer}
+.explain-opt input{width:18px;height:18px;accent-color:var(--accent)}
+.budget{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.budget .bh{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--ink-3)}
+.budget .bh .count{font-size:20px;color:var(--ink)}
+.bbars{display:flex;gap:6px;align-items:flex-end;height:64px;margin-top:10px}
+.bcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:0;position:relative;opacity:.35;transition:opacity .5s}
+.bcol.on{opacity:1}
+.bcol i{display:block;background:var(--c);border-top:1px solid var(--ground)}
+.bcol i.ring{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+.bcol span{position:absolute;top:100%;left:0;right:0;text-align:center;font:10px var(--mono);color:var(--ink-3);margin-top:3px}
+.bcol b{position:absolute;bottom:100%;left:-6px;right:-6px;text-align:center;font:500 10px var(--mono);color:var(--ink-2);margin-bottom:2px}
+.status-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin:10px 0 0}
+.status-key span{display:inline-flex;align-items:center;gap:6px}
+.explain{position:absolute;z-index:6;right:16px;top:16px;width:410px;max-width:calc(100% - 32px);max-height:calc(100% - 52px);overflow:auto;background:rgba(16,18,22,.96);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 18px 50px rgba(0,0,0,.55);opacity:0;transform:translateY(12px);transition:opacity .35s ease,transform .35s ease;pointer-events:none}
+.explain.on{opacity:1;transform:none;pointer-events:auto}
+.explain .ph{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.explain h3{margin:6px 0 0;font-size:19px;display:flex;align-items:center;gap:10px}
+.explain .where{color:var(--ink-3);font-size:13px;margin:2px 0 14px}
+.explain ol{list-style:none;margin:0;padding:0;counter-reset:x}
+.explain li{counter-increment:x;display:grid;grid-template-columns:24px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);opacity:.16;transition:opacity .45s ease}
+.explain li.on{opacity:1}
+.explain li::before{content:counter(x);width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink-3);display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink-3);transition:all .3s}
+.explain li.on::before{border-color:var(--accent);color:var(--ground);background:var(--accent)}
+.explain li b{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.explain li code{display:block;font:12px/1.5 var(--mono);color:var(--ink-2);white-space:pre-wrap}
+.explain li code em{font-style:normal;color:var(--accent)}
+.explain li code .off{color:var(--off)}
+.explain .lit{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:10px;background:#211c0b;border:1px solid #4a3d12;color:#fbe2a3;font-size:14px;opacity:0;transition:opacity .5s}
+.explain .lit.on{opacity:1}
+.explain .lit svg{flex:none;color:var(--accent)}
+.map-note{transition:opacity .3s}
+@media(max-width:760px){.explain{position:static;width:auto;max-width:none;border-radius:0;display:none}.explain.on{display:block}}
+.phase:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.progress{height:3px;background:var(--line);border-radius:2px;margin:12px 0 14px;overflow:hidden}
+.progress i{display:block;height:100%;width:100%;background:var(--accent);transition:width .6s ease}
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tally div span{display:block;color:var(--ink-3);font-size:12px}
+.tally .count{font-size:22px}
+.phase-label{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+.ctx{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.ctx label{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.45;color:var(--ink-2);min-height:32px;cursor:pointer}
+.ctx label input{margin:1px 0 0}
+.ctx label small{display:block;color:var(--ink-3);font-size:12px}
+.ctx label .k{display:inline-block;vertical-align:middle;margin:0 2px}
+.ctx input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+.ctx select{width:100%;height:44px;background:var(--ground);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:14px}
+.maplibregl-popup-content{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:14px/1.45 var(--sans);box-shadow:0 12px 32px rgba(0,0,0,.5);min-width:250px}
+.maplibregl-popup-tip{border-top-color:var(--line)!important;border-bottom-color:var(--line)!important}
+.maplibregl-popup-close-button{color:var(--ink-3);font-size:20px;width:32px;height:32px}
+.pop h4{margin:0;font-size:16px}.pop .where{color:var(--ink-3);font-size:13px;margin-bottom:10px}
+.pop .tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:10px}
+.pop .bars{display:grid;grid-template-columns:78px 1fr 30px;gap:6px 8px;align-items:center;font-size:12px;color:var(--ink-2)}
+.pop .bars b{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.pop .bars b i{display:block;height:100%;background:var(--ink-2);border-radius:3px}
+.pop .bars span:last-child,.pop .bars .v{font-family:var(--mono);text-align:right;color:var(--ink)}
+.pop .score{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.pop .score .num{font-size:22px}
+.pop .facts{color:var(--ink-3);font-size:12px;margin-top:6px}
+.maplibregl-ctrl-group{background:var(--surface)!important;border:1px solid var(--line)}
+.maplibregl-ctrl-group button{width:36px;height:36px}
+.maplibregl-ctrl-group button+button{border-top:1px solid var(--line)!important}
+.maplibregl-ctrl-icon{filter:invert(1)}
+.maplibregl-ctrl-attrib{background:rgba(11,13,16,.7)!important;color:var(--ink-3)}
+.maplibregl-ctrl-attrib a{color:var(--ink-2)}
+.map-note{position:absolute;z-index:4;right:16px;bottom:34px;max-width:340px;font-size:12px;color:var(--ink-3);background:rgba(11,13,16,.8);padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
+
+/* sections */
+section.block{padding:88px 0 24px}
+.block h2.title{font-size:clamp(26px,3vw,36px);letter-spacing:-.02em;line-height:1.15;margin:10px 0 10px;max-width:24ch}
+.block p.sub{color:var(--ink-2);max-width:66ch;margin:0 0 32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column}
+.card h3{display:flex;align-items:center;gap:10px;font-size:18px;margin:0 0 10px}
+.card .rule{font:13px/1.5 var(--mono);color:var(--ink-2);margin:0 0 8px}
+.card .why{color:var(--ink-3);font-size:14px;margin:0 0 18px}
+.card dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.card .km{color:var(--ink-3);font-size:13px;margin:0 0 18px}
+.card dt{color:var(--ink-3);font-size:12px;line-height:1.3}
+.card dd{margin:2px 0 0;font-size:22px}
+.pbars{display:flex;gap:8px;align-items:flex-end;height:72px;margin-top:auto}
+.pbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:4px;cursor:default}
+.pbar i{display:block;background:var(--c);border-radius:4px 4px 0 0;min-height:3px;opacity:.85}
+.pbar i.ring{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.pbar:hover i{opacity:1}
+.pbar span{font:11px var(--mono);color:var(--ink-3);text-align:center}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
+th,td{padding:12px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:500;font-size:13px;color:var(--ink-3);background:var(--surface)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+td .sub{display:block;color:var(--ink-3);font-size:13px}
+.mix{display:flex;gap:2px;height:10px;min-width:160px}
+.mix i{display:block;border-radius:2px;background:var(--c)}
+.mix i.ring{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.step{border-top:2px solid var(--ink);padding-top:16px}
+.step .n{font:500 12px var(--mono);color:var(--ink-3)}
+.step h3{margin:6px 0 8px;font-size:18px}.step p{color:var(--ink-2);font-size:15px;margin:0}
+.deck-link{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-top:40px;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.deck-link p{margin:0;color:var(--ink-2)}
+footer{color:var(--ink-3);font-size:13px;padding:56px 0 64px;border-top:1px solid var(--line);margin-top:88px}
+footer p{max-width:90ch}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--raised);border:1px solid var(--line);color:var(--ink);font-size:13px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .12s}
+@media(max-width:960px){.hero .wrap{grid-template-columns:1fr;gap:32px}}
+@media(max-width:760px){
+  .map-section{height:auto;min-height:0;display:flex;flex-direction:column}
+  #map{position:relative;height:62vh}
+  .panel{position:static;width:auto;max-height:none;border-radius:0;border:0;border-top:1px solid var(--line)}
+  .map-note{display:none}
+  .wrap{padding:0 16px}.hero{padding-top:48px}
+  nav.top a:not(.cta){display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress i{transition:none}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Sections"><div class="wrap">
+<span class="brand">Rural electrification plan</span>
+<a href="#map-section">Map</a><a href="#strategies">Strategies</a><a href="#start">Where to start</a><a href="#method">Method</a>
+<a class="cta" href="presentation.html">Presentation</a>
+</div></nav>
+
+<header class="hero"><div class="wrap"><div>
+<div class="eyebrow">India · planning-eligible villages · Census 2011, VIIRS 2021, OpenStreetMap</div>
+<h1>26,299 villages are still dark. <em>105,030 more get under 8 hours of power.</em></h1>
+<p class="lede">Each village is flagged from two independent signals, scored on need, impact and feasibility, and given the cheapest way to connect it. The plan runs in 4 phases and needs about <b style="color:var(--ink)">₹10,400 crore</b> of capital at published Indian unit costs.</p>
+</div>
+<aside class="detect" aria-label="What detection found"><h2>531,427 planning-eligible villages</h2><p>What the census and night-light signals say about each one</p><div class="drow"><div class="dl"><span>Still dark</span><span class="num">26,299</span></div><div class="dtrack"><i style="width:4.95%;background:#e5484d"></i></div><small>4.9% · connect: grid, mini-grid or solar</small></div><div class="drow"><div class="dl"><span>Weak supply</span><span class="num">105,030</span></div><div class="dtrack"><i style="width:19.76%;background:#a8a79e"></i></div><small>19.8% · upgrade reliability</small></div><div class="drow"><div class="dl"><span>Verify first</span><span class="num">33,776</span></div><div class="dtrack"><i style="width:6.36%;background:#6b6a64"></i></div><small>6.4% · site check before spending</small></div><div class="drow"><div class="dl"><span>Served</span><span class="num">366,322</span></div><div class="dtrack"><i style="width:68.93%;background:#3a3f47"></i></div><small>68.9% · not in the plan</small></div></aside>
+</div></header>
+
+<section class="map-section" id="map-section" aria-label="Rollout map">
+<div id="map" role="region" aria-label="Zoomable map of planned villages"></div>
+<div class="panel">
+<h2>Rollout by strategy</h2>
+<p class="hint">Press play: every village in the plan starts red (no electricity) and lights up as its phase delivers power. Click a programme to show or hide it, or a village for its score.</p>
+<ul class="legend" id="legend"></ul>
+<div class="timeline">
+<p class="phase-label" id="phase-label">All phases</p>
+<div class="row"><button class="play" id="play" type="button" aria-label="Play rollout"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path id="play-icon" d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span id="play-text">Play</span></button><div id="phases" class="row" style="flex:1"></div></div>
+<div class="progress"><i id="progress"></i></div>
+<div class="tally"><div><span>Villages powered</span><b class="count" id="t-villages">0</b></div><div><span>Households</span><b class="count" id="t-households">0</b></div></div>
+<div class="budget"><div class="bh"><span>Capital committed</span></div><b class="count" id="b-spent">₹0</b><div class="bh" style="margin-top:2px"><span>of <span id="b-total"></span> for the programmes shown</span></div><div class="bbars" id="bbars" aria-label="Budget by phase"></div></div>
+<p class="status-key" style="margin-top:22px"><span><i class="sw" style="--c:var(--off)"></i>no electricity yet</span><span><i class="sw" style="--c:var(--accent);box-shadow:0 0 8px var(--accent)"></i>powered by the plan</span></p>
+<label class="explain-opt"><input type="checkbox" id="explain-toggle" checked>Explain one village per phase</label>
+</div>
+<div class="ctx">
+<label><input type="checkbox" id="spur-toggle" checked><span>New feeder lines <i class="k" style="width:18px;border-top:2px dashed #f2b632"></i><small>chained village to village from a plant-linked substation <i class="k sw ring" style="--c:#f2b632;width:9px;height:9px"></i></small></span></label>
+<label><input type="checkbox" id="grid-toggle" checked><span>All plants and substations<small>plants <i class="k sw" style="--c:#9085e9;width:8px;height:8px"></i> substations <i class="k sw" style="--c:#4b5260;width:8px;height:8px"></i> · visible when zoomed in</small></span></label>
+<label><input type="checkbox" id="verify-toggle"><span>Villages to verify first <i class="k sw" style="--c:#6b6a64;width:8px;height:8px"></i><small>census says unpowered, satellite says lit</small></span></label>
+<select id="state" aria-label="Zoom to state"><option value="">Zoom to a state</option></select>
+</div>
+</div>
+<p class="map-note" id="map-note">Feeder lines are straight spans (each ≤ 10 km, ≤ 20 km back to the substation) showing which villages share a feeder. A real route needs a survey.</p>
+<aside class="explain" id="explain" aria-live="polite"></aside>
+</section>
+
+<section class="block" id="strategies"><div class="wrap">
+<div class="eyebrow">Four programmes</div>
+<h2 class="title">Each village gets the cheapest connection that will work there</h2>
+<p class="sub">Strategy follows from three facts: is the village dark or just under-supplied, can a feeder from a substation that a power plant feeds reach it through a chain of neighbouring villages, and is there enough demand in one place for a local grid? Bars show households reached in each phase.</p>
+<div class="cards"><article class="card"><h3><i class="sw" style="--c:#f2b632"></i>Grid extension</h3><p class="rule">Still dark, and reachable on a feeder chained from a plant-linked substation (spans ≤ 10 km, route ≤ 20 km)</p><p class="why">One 11 kV feeder runs village to village from a substation that mapped lines connect to a power plant.</p><dl><div><dt>Villages</dt><dd>8,141</dd></div><div><dt>Households</dt><dd>839,928</dd></div></dl><p class="km">Median 9.9 km to the nearest substation · ₹2,990 crore, median ₹39,256 per household</p><div class="pbars" aria-label="Households by phase"><div class="pbar" data-tip="Phase 1: 457 villages, 102,868 households, ₹294 crore"><i class="fill" style="--c:#f2b632;height:29%"></i><span>P1</span></div><div class="pbar" data-tip="Phase 2: 1,139 villages, 161,108 households, ₹516 crore"><i class="fill" style="--c:#f2b632;height:46%"></i><span>P2</span></div><div class="pbar" data-tip="Phase 3: 2,124 villages, 222,786 households, ₹784 crore"><i class="fill" style="--c:#f2b632;height:63%"></i><span>P3</span></div><div class="pbar" data-tip="Phase 4: 4,421 villages, 353,166 households, ₹1,396 crore"><i class="fill" style="--c:#f2b632;height:100%"></i><span>P4</span></div></div></article><article class="card"><h3><i class="sw" style="--c:#9085e9"></i>Solar mini-grid</h3><p class="rule">Still dark, too far for the grid, at least 150 households</p><p class="why">Enough households in one place to share local generation and run 3-phase loads.</p><dl><div><dt>Villages</dt><dd>2,643</dd></div><div><dt>Households</dt><dd>729,521</dd></div></dl><p class="km">Median 17.7 km to the nearest substation · ₹2,811 crore, median ₹38,142 per household</p><div class="pbars" aria-label="Households by phase"><div class="pbar" data-tip="Phase 1: 661 villages, 262,592 households, ₹1,017 crore"><i class="fill" style="--c:#9085e9;height:100%"></i><span>P1</span></div><div class="pbar" data-tip="Phase 2: 661 villages, 167,300 households, ₹645 crore"><i class="fill" style="--c:#9085e9;height:64%"></i><span>P2</span></div><div class="pbar" data-tip="Phase 3: 661 villages, 158,885 households, ₹611 crore"><i class="fill" style="--c:#9085e9;height:61%"></i><span>P3</span></div><div class="pbar" data-tip="Phase 4: 660 villages, 140,744 households, ₹537 crore"><i class="fill" style="--c:#9085e9;height:54%"></i><span>P4</span></div></div></article><article class="card"><h3><i class="sw" style="--c:#199e70"></i>Solar home systems</h3><p class="rule">Still dark, too far for the grid, fewer than 150 households</p><p class="why">For small, remote villages, household kits cost less per home than any network.</p><dl><div><dt>Villages</dt><dd>15,515</dd></div><div><dt>Households</dt><dd>853,129</dd></div></dl><p class="km">Median 18.8 km to the nearest substation · ₹2,047 crore, median ₹23,500 per household</p><div class="pbars" aria-label="Households by phase"><div class="pbar" data-tip="Phase 1: 3,879 villages, 290,635 households, ₹695 crore"><i class="fill" style="--c:#199e70;height:100%"></i><span>P1</span></div><div class="pbar" data-tip="Phase 2: 3,879 villages, 232,004 households, ₹558 crore"><i class="fill" style="--c:#199e70;height:80%"></i><span>P2</span></div><div class="pbar" data-tip="Phase 3: 3,879 villages, 189,263 households, ₹456 crore"><i class="fill" style="--c:#199e70;height:65%"></i><span>P3</span></div><div class="pbar" data-tip="Phase 4: 3,878 villages, 141,227 households, ₹337 crore"><i class="fill" style="--c:#199e70;height:49%"></i><span>P4</span></div></div></article><article class="card"><h3><i class="sw ring" style="--c:#a8a79e"></i>Reliability upgrade</h3><p class="rule">Connected, but under 8 hours of supply a day</p><p class="why">The wires are in place but supply is short. Upgrade transformers, feeders and supply scheduling.</p><dl><div><dt>Villages</dt><dd>105,030</dd></div><div><dt>Households</dt><dd>30,518,394</dd></div></dl><p class="km">Median 9.0 km to the nearest substation · ₹2,553 crore, median ₹1,321 per household</p><div class="pbars" aria-label="Households by phase"><div class="pbar" data-tip="Phase 1: 26,258 villages, 14,502,501 households, ₹638 crore"><i class="ring" style="--c:#a8a79e;height:100%"></i><span>P1</span></div><div class="pbar" data-tip="Phase 2: 26,257 villages, 8,413,622 households, ₹638 crore"><i class="ring" style="--c:#a8a79e;height:58%"></i><span>P2</span></div><div class="pbar" data-tip="Phase 3: 26,258 villages, 4,922,480 households, ₹638 crore"><i class="ring" style="--c:#a8a79e;height:34%"></i><span>P3</span></div><div class="pbar" data-tip="Phase 4: 26,257 villages, 2,679,791 households, ₹638 crore"><i class="ring" style="--c:#a8a79e;height:18%"></i><span>P4</span></div></div></article></div>
+<p class="sub" style="margin:20px 0 0;font-size:15px">Not in any programme yet: 33,776 villages the census lists as unpowered but which are lit from space. They are on the map under "Villages to verify first".</p>
+</div></section>
+
+<section class="block" id="start"><div class="wrap">
+<div class="eyebrow">Phase 1</div>
+<h2 class="title">Where to start: districts with the most dark households in phase 1</h2>
+<p class="sub">Phase 1 is the top quarter of each programme by priority score. Columns count phase-1 villages in the three connection programmes; the bar shows their mix. Phase-1 reliability upgrades are counted separately on the right.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>District</th><th class="num">Dark villages</th><th class="num">Households</th><th>Grid · mini-grid · solar</th><th class="num">Reliability upgrades</th></tr></thead>
+<tbody><tr><td>Gumla<span class="sub">Jharkhand</span></td><td class="num">218</td><td class="num">37,185</td><td><div class="mix"><i style="flex:39;--c:#f2b632" data-tip="Grid extension: 39 villages"></i><i style="flex:44;--c:#9085e9" data-tip="Solar mini-grid: 44 villages"></i><i style="flex:135;--c:#199e70" data-tip="Solar home systems: 135 villages"></i></div></td><td class="num">18</td></tr><tr><td>Simdega<span class="sub">Jharkhand</span></td><td class="num">119</td><td class="num">35,356</td><td><div class="mix"><i style="flex:16;--c:#f2b632" data-tip="Grid extension: 16 villages"></i><i style="flex:58;--c:#9085e9" data-tip="Solar mini-grid: 58 villages"></i><i style="flex:45;--c:#199e70" data-tip="Solar home systems: 45 villages"></i></div></td><td class="num">33</td></tr><tr><td>Pashchim Champaran<span class="sub">Bihar</span></td><td class="num">65</td><td class="num">30,505</td><td><div class="mix"><i style="flex:4;--c:#f2b632" data-tip="Grid extension: 4 villages"></i><i style="flex:29;--c:#9085e9" data-tip="Solar mini-grid: 29 villages"></i><i style="flex:32;--c:#199e70" data-tip="Solar home systems: 32 villages"></i></div></td><td class="num">173</td></tr><tr><td>Kishanganj<span class="sub">Bihar</span></td><td class="num">68</td><td class="num">26,286</td><td><div class="mix"><i style="flex:9;--c:#f2b632" data-tip="Grid extension: 9 villages"></i><i style="flex:36;--c:#9085e9" data-tip="Solar mini-grid: 36 villages"></i><i style="flex:23;--c:#199e70" data-tip="Solar home systems: 23 villages"></i></div></td><td class="num">135</td></tr><tr><td>Mayurbhanj<span class="sub">Odisha</span></td><td class="num">141</td><td class="num">15,997</td><td><div class="mix"><i style="flex:5;--c:#f2b632" data-tip="Grid extension: 5 villages"></i><i style="flex:9;--c:#9085e9" data-tip="Solar mini-grid: 9 villages"></i><i style="flex:127;--c:#199e70" data-tip="Solar home systems: 127 villages"></i></div></td><td class="num">0</td></tr><tr><td>Barpeta<span class="sub">Assam</span></td><td class="num">55</td><td class="num">15,708</td><td><div class="mix"><i style="flex:40;--c:#9085e9" data-tip="Solar mini-grid: 40 villages"></i><i style="flex:15;--c:#199e70" data-tip="Solar home systems: 15 villages"></i></div></td><td class="num">70</td></tr><tr><td>Chatra<span class="sub">Jharkhand</span></td><td class="num">154</td><td class="num">15,696</td><td><div class="mix"><i style="flex:9;--c:#f2b632" data-tip="Grid extension: 9 villages"></i><i style="flex:11;--c:#9085e9" data-tip="Solar mini-grid: 11 villages"></i><i style="flex:134;--c:#199e70" data-tip="Solar home systems: 134 villages"></i></div></td><td class="num">43</td></tr><tr><td>Dhubri<span class="sub">Assam</span></td><td class="num">63</td><td class="num">14,607</td><td><div class="mix"><i style="flex:21;--c:#f2b632" data-tip="Grid extension: 21 villages"></i><i style="flex:19;--c:#9085e9" data-tip="Solar mini-grid: 19 villages"></i><i style="flex:23;--c:#199e70" data-tip="Solar home systems: 23 villages"></i></div></td><td class="num">78</td></tr><tr><td>Dumka<span class="sub">Jharkhand</span></td><td class="num">183</td><td class="num">14,224</td><td><div class="mix"><i style="flex:5;--c:#9085e9" data-tip="Solar mini-grid: 5 villages"></i><i style="flex:178;--c:#199e70" data-tip="Solar home systems: 178 villages"></i></div></td><td class="num">35</td></tr><tr><td>Kandhamal<span class="sub">Odisha</span></td><td class="num">204</td><td class="num">13,552</td><td><div class="mix"><i style="flex:2;--c:#9085e9" data-tip="Solar mini-grid: 2 villages"></i><i style="flex:202;--c:#199e70" data-tip="Solar home systems: 202 villages"></i></div></td><td class="num">0</td></tr><tr><td>Rayagada<span class="sub">Odisha</span></td><td class="num">188</td><td class="num">13,522</td><td><div class="mix"><i style="flex:5;--c:#f2b632" data-tip="Grid extension: 5 villages"></i><i style="flex:5;--c:#9085e9" data-tip="Solar mini-grid: 5 villages"></i><i style="flex:178;--c:#199e70" data-tip="Solar home systems: 178 villages"></i></div></td><td class="num">0</td></tr><tr><td>Khunti<span class="sub">Jharkhand</span></td><td class="num">122</td><td class="num">13,464</td><td><div class="mix"><i style="flex:6;--c:#f2b632" data-tip="Grid extension: 6 villages"></i><i style="flex:14;--c:#9085e9" data-tip="Solar mini-grid: 14 villages"></i><i style="flex:102;--c:#199e70" data-tip="Solar home systems: 102 villages"></i></div></td><td class="num">20</td></tr></tbody></table></div>
+</div></section>
+
+<section class="block" id="method"><div class="wrap">
+<div class="eyebrow">How it works</div>
+<h2 class="title">Detect, score, assign, phase</h2>
+<div class="method">
+<div class="step"><span class="n">01</span><h3>Detect</h3><p>Census 2011 says whether a village had domestic power and for how many hours. VIIRS night light from 2021 says whether it is lit now. Villages where the two disagree get a site check before any spending.</p></div>
+<div class="step"><span class="n">02</span><h3>Score</h3><p>Need (access gap and darkness), impact (households and agricultural workers) and feasibility (all-weather road and distance to a plant-linked substation) combine 40 / 35 / 25 into a priority from 0 to 100.</p></div>
+<div class="step"><span class="n">03</span><h3>Assign</h3><p>Under-supplied villages get reliability upgrades. Dark villages that can be chained onto a feeder from a plant-linked substation get grid extension; the rest get mini-grids if large and solar home systems if small.</p></div>
+<div class="step"><span class="n">04</span><h3>Phase</h3><p>Each programme is split into 4 equal waves by score, so every phase moves all four programmes at once.</p></div>
+</div>
+<div class="deck-link"><p>The full method with worked examples, the detection matrix and every threshold.</p><a class="play" href="presentation.html" style="text-decoration:none">Open the presentation</a></div>
+</div></section>
+
+<footer><div class="wrap">
+<p>This is a planning heuristic. It ranks and prices villages but does not optimise cost. Census 2011 availability and hours are fifteen years old. Night-light radiance measures light, not kWh. OpenStreetMap lines are volunteer-mapped and mostly transmission, so feeder reach is unknown. Distances are straight-line. Grid assets: OpenStreetMap contributors (ODbL), extract of 2026-10-09. Village-level scores are in <span class="num">village_scores.parquet</span>.</p>
+</div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="dashboard_data.js"></script>
+<script>
+(() => {
+const D = window.MINPROJ, V = D.villages, S = D.strategies, N = D.phases, C = D.config;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const BUILD = [0, 1, 2, 3], VERIFY = 4, OFF = '#e5484d', RING_OFF = '#7a3b3d';
+const state = {on: new Set([0, 1, 2]), phase: 0, playing: false};
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 400) : ms));
+const totalIn = k => D.rollout[S[k].key].reduce((a, r) => a + r[0], 0);
+
+// Tooltips for static charts
+const tip = $('#tip');
+document.addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (!t) return; tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
+document.addEventListener('pointermove', e => { tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+document.addEventListener('pointerout', e => { if (e.target.closest('[data-tip]')) tip.style.opacity = 0; });
+
+// Legend
+const legend = $('#legend');
+BUILD.forEach(i => {
+  const s = S[i], li = document.createElement('li');
+  li.innerHTML = `<button type="button" aria-pressed="${state.on.has(i)}" data-i="${i}"><i class="sw ${s.mark === 'ring' ? 'ring' : ''}" style="--c:${s.color}"></i><span>${s.label}</span><span class="count" id="c-${i}"></span></button>`;
+  legend.append(li);
+});
+legend.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i;
+  state.on.has(i) ? state.on.delete(i) : state.on.add(i);
+  b.setAttribute('aria-pressed', state.on.has(i));
+  update();
+});
+
+// Phase buttons: Today (nothing built) and 1..N
+const phases = $('#phases');
+for (let p = 0; p <= N; p++) {
+  const b = document.createElement('button');
+  b.className = 'phase'; b.type = 'button'; b.textContent = p === 0 ? 'Now' : p; b.dataset.p = p;
+  b.setAttribute('aria-label', p === 0 ? 'Show today, before the plan' : `Show the grid after phase ${p}`);
+  phases.append(b);
+}
+phases.addEventListener('click', e => { const b = e.target.closest('.phase'); if (!b) return; stop(); setPhase(+b.dataset.p, true); });
+
+// Tally with count-up
+const shown = {v: 0, h: 0};
+function animateTo(el, key, target) {
+  const start = shown[key], t0 = performance.now(), dur = reduce ? 0 : 800;
+  const step = now => {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(start + (target - start) * e);
+    if (k < 1) requestAnimationFrame(step); else shown[key] = target;
+  };
+  requestAnimationFrame(step);
+}
+function updatePanel() {
+  let v = 0, h = 0;
+  BUILD.forEach(i => {
+    const r = D.rollout[S[i].key]; let n = 0;
+    for (let p = 0; p < state.phase; p++) { n += r[p][0]; if (state.on.has(i)) { v += r[p][0]; h += r[p][1]; } }
+    $('#c-' + i).textContent = `${fmt(n)} / ${fmt(totalIn(i))}`;
+  });
+  animateTo($('#t-villages'), 'v', v); animateTo($('#t-households'), 'h', h);
+  phases.querySelectorAll('.phase').forEach(b => {
+    const p = +b.dataset.p;
+    b.setAttribute('aria-pressed', p === state.phase);
+    b.classList.toggle('future', state.playing && p > state.phase);
+    b.classList.toggle('done', p > 0 && p < state.phase);
+  });
+  renderBudget();
+  $('#phase-label').textContent = state.phase === 0 ? 'Today: before the plan' : state.phase === N ? `After all ${N} phases` : `After phase ${state.phase} of ${N}`;
+  $('#progress').style.width = (100 * state.phase / N) + '%';
+}
+
+// Budget (INR crore by strategy and phase)
+const inr = cr => cr >= 1 ? `₹${fmt(cr)} crore` : cr > 0 ? `₹${(cr * 100).toFixed(1)} lakh` : '₹0';
+const lakh = k => k == null ? '—' : k >= 10000 ? `₹${(k / 10000).toFixed(2)} cr` : `₹${(k / 100).toFixed(1)} lakh`;
+let spentShown = 0;
+function renderBudget() {
+  const per = [...Array(N)].map((_, p) => BUILD.filter(i => state.on.has(i)).map(i => [i, D.rollout[S[i].key][p][2]]));
+  const tots = per.map(r => r.reduce((a, [, v]) => a + v, 0)), max = Math.max(...tots, 1);
+  const total = tots.reduce((a, b) => a + b, 0), spent = tots.slice(0, state.phase).reduce((a, b) => a + b, 0);
+  $('#b-total').textContent = inr(total);
+  $('#bbars').innerHTML = per.map((r, p) => `<div class="bcol ${p < state.phase ? 'on' : ''}" data-tip="Phase ${p + 1}: ${inr(tots[p])}">${r.slice().reverse().map(([i, v]) => `<i class="${S[i].mark === 'ring' ? 'ring' : ''}" style="--c:${S[i].color};height:${100 * v / max}%"></i>`).join('')}<span>P${p + 1}</span></div>`).join('');
+  const el = $('#b-spent'), from = spentShown, t0 = performance.now(), dur = reduce ? 0 : 900;
+  const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1; el.textContent = inr(from + (spent - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else spentShown = spent; };
+  requestAnimationFrame(step);
+}
+
+// Map
+const BLANK = {version: 8, sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0e1013'}}]};
+const STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+const HOME = {center: [81, 22.6], zoom: 3.9};
+const map = new maplibregl.Map({container: 'map', style: STYLE, ...HOME, minZoom: 3, maxZoom: 14,
+  maxBounds: [[55, -2], [108, 42]], attributionControl: {compact: true}});
+map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
+map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+let styleFailed = false;
+map.on('error', () => { if (!styleFailed && !map.isStyleLoaded()) { styleFailed = true; map.setStyle(BLANK); } });
+
+const fc = features => ({type: 'FeatureCollection', features});
+const pt = (x, y, properties = {}) => ({type: 'Feature', geometry: {type: 'Point', coordinates: [x, y]}, properties});
+function villageGeo() {
+  const f = new Array(V.x.length);
+  for (let i = 0; i < f.length; i++) f[i] = {type: 'Feature', id: i, geometry: {type: 'Point', coordinates: [V.x[i], V.y[i]]}, properties: {s: V.s[i], p: V.p[i]}};
+  return fc(f);
+}
+const spurGeo = fc(D.spurs.map(([x, y, sx, sy, p, k]) => ({type: 'Feature', geometry: {type: 'LineString', coordinates: [[sx, sy], [x, y]]}, properties: {p, k}})));
+const feederGeo = fc(D.feeders.map(([x, y, n, p, k]) => pt(x, y, {n, p, k})));
+const assetGeo = fc(D.assets.map(([x, y, plant]) => pt(x, y, {plant})));
+const colorExpr = ['match', ['get', 's'], ...S.flatMap((s, i) => [i, s.color]), '#888'];
+const radius = base => ['interpolate', ['linear'], ['zoom'], 3, base, 6, base * 2, 9, base * 3.4, 13, base * 5];
+const lit = () => ['<=', ['get', 'p'], state.phase];
+
+function addLayers() {
+  if (map.getSource('villages')) return;
+  map.addSource('assets', {type: 'geojson', data: assetGeo});
+  map.addSource('spurs', {type: 'geojson', data: spurGeo});
+  map.addSource('villages', {type: 'geojson', data: villageGeo()});
+  map.addSource('feeders', {type: 'geojson', data: feederGeo});
+  map.addSource('trace', {type: 'geojson', data: fc([]), lineMetrics: true});
+  map.addSource('focus', {type: 'geojson', data: fc([])});
+  map.addLayer({id: 'substations', type: 'circle', source: 'assets', minzoom: 6.5, filter: ['==', ['get', 'plant'], 0],
+    paint: {'circle-radius': radius(.55), 'circle-color': '#4b5260', 'circle-opacity': .55}});
+  map.addLayer({id: 'plants', type: 'circle', source: 'assets', minzoom: 6.5, filter: ['==', ['get', 'plant'], 1],
+    paint: {'circle-radius': radius(.9), 'circle-color': '#9085e9', 'circle-opacity': .75}});
+  map.addLayer({id: 'spurs', type: 'line', source: 'spurs',
+    paint: {'line-color': S[0].color, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 3, .5, 8, .9], 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .6, 10, 2], 'line-dasharray': [0, 4, 3]}});
+  map.addLayer({id: 'feeders', type: 'circle', source: 'feeders',
+    paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 1.4, 6, 2.6, 9, 6, 12, 9], 'circle-color': '#0b0d10',
+      'circle-stroke-color': S[0].color, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 3, .7, 6, 1.2, 9, 2.5],
+      'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 3, .6, 7, 1]}});
+  map.addLayer({id: 'verify', type: 'circle', source: 'villages', filter: ['==', ['get', 's'], VERIFY], layout: {visibility: 'none'},
+    paint: {'circle-radius': radius(.9), 'circle-color': S[VERIFY].color, 'circle-opacity': .8}});
+  map.addLayer({id: 'glow', type: 'circle', source: 'villages', minzoom: 4.5, filter: ['==', ['get', 's'], -1],
+    paint: {'circle-radius': radius(3.2), 'circle-color': colorExpr, 'circle-blur': 1, 'circle-opacity': .22}});
+  map.addLayer({id: 'rings', type: 'circle', source: 'villages', filter: ['==', ['get', 's'], 3],
+    paint: {'circle-radius': radius(1.1), 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 3, .5, 9, 1.5], 'circle-stroke-opacity': .6}});
+  map.addLayer({id: 'fills', type: 'circle', source: 'villages', filter: ['<', ['get', 's'], 3],
+    paint: {'circle-radius': radius(1.2), 'circle-stroke-color': '#0b0d10', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 3, 0, 7, 1]}});
+  map.addLayer({id: 'pulse', type: 'circle', source: 'villages', filter: ['==', ['get', 'p'], -1],
+    paint: {'circle-radius': 4, 'circle-color': colorExpr, 'circle-opacity': 0}});
+  map.addLayer({id: 'trace-glow', type: 'line', source: 'trace', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': S[0].color, 'line-width': 12, 'line-blur': 8, 'line-opacity': .55}});
+  map.addLayer({id: 'trace', type: 'line', source: 'trace', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#fff6d6', 'line-width': 3}});
+  map.addLayer({id: 'focus-halo', type: 'circle', source: 'focus',
+    paint: {'circle-radius': 10, 'circle-color': OFF, 'circle-opacity': .0, 'circle-blur': .6}});
+  map.addLayer({id: 'focus', type: 'circle', source: 'focus',
+    paint: {'circle-radius': 9, 'circle-color': OFF, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}});
+  update();
+  ['fills', 'rings', 'verify'].forEach(id => {
+    map.on('click', id, e => showPopup(e.features[0].id, e.lngLat));
+    map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
+  });
+  if (!reduce) requestAnimationFrame(dash);
+}
+map.on('load', addLayers);
+map.on('style.load', () => { if (styleFailed) addLayers(); });
+
+function update() {
+  updatePanel();
+  if (!map.getLayer('fills')) return;
+  const on = ['in', ['get', 's'], ['literal', [...state.on]]];
+  map.setFilter('fills', ['all', ['<', ['get', 's'], 3], on]);
+  map.setFilter('rings', ['all', ['==', ['get', 's'], 3], on]);
+  map.setFilter('glow', ['all', ['<', ['get', 's'], 3], on, lit()]);
+  map.setPaintProperty('fills', 'circle-color', ['case', lit(), colorExpr, OFF]);
+  map.setPaintProperty('fills', 'circle-opacity', ['case', lit(), .95, .78]);
+  map.setPaintProperty('rings', 'circle-stroke-color', ['case', lit(), S[3].color, RING_OFF]);
+  const spurPhase = state.on.has(0) ? state.phase : 0;
+  map.setFilter('spurs', ['<=', ['get', 'p'], spurPhase]);
+  map.setFilter('feeders', ['<=', ['get', 'p'], spurPhase]);
+}
+
+// Flowing dashes on built feeders
+const DASH = [[0,4,3],[0.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,0.5],[3,4,0],[0,0.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,0.5]];
+let dashStep = -1;
+function dash(t) {
+  const s = Math.floor(t / 70) % DASH.length;
+  if (s !== dashStep && map.getLayer('spurs')) { map.setPaintProperty('spurs', 'line-dasharray', DASH[s]); dashStep = s; }
+  requestAnimationFrame(dash);
+}
+
+// Burst on villages lit in phase p
+let pulseRun = 0;
+function pulse(p) {
+  if (reduce || !map.getLayer('pulse') || p < 1) return;
+  const run = ++pulseRun, t0 = performance.now(), dur = 1500;
+  map.setFilter('pulse', ['all', ['==', ['get', 'p'], p], ['in', ['get', 's'], ['literal', [...state.on]]]]);
+  const step = now => {
+    if (run !== pulseRun) return;
+    const k = Math.min(1, (now - t0) / dur), z = map.getZoom();
+    map.setPaintProperty('pulse', 'circle-radius', (2 + 12 * k) * Math.max(1, z / 4));
+    map.setPaintProperty('pulse', 'circle-opacity', .6 * (1 - k));
+    if (k < 1) requestAnimationFrame(step); else map.setFilter('pulse', ['==', ['get', 'p'], -1]);
+  };
+  requestAnimationFrame(step);
+}
+function setPhase(p, animate) { state.phase = p; update(); if (animate) pulse(p); }
+
+// ---- Explainer: one featured village per phase ----
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const title = s => String(s ?? 'Unnamed').replace(/\b\w/g, c => c.toUpperCase());
+const km = v => v == null ? '—' : (v / 10).toFixed(1);
+const BOLT = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M10 1 3 10h5l-1 7 7-9H9z" fill="currentColor"/></svg>';
+function featured(p) {
+  const order = [0, 1, 2, 0].filter(k => state.on.has(k));
+  const pool = order.length ? order : [...state.on];
+  const k = pool[(p - 1) % pool.length];
+  for (let i = 0; i < V.s.length; i++) if (V.s[i] === k && V.p[i] === p && V.px[i] != null === (k === 0)) return i;
+  for (let i = 0; i < V.s.length; i++) if (V.s[i] === k && V.p[i] === p) return i;
+  return -1;
+}
+function chainPath(i) {
+  const pts = [[V.x[i], V.y[i]]]; let j = i, guard = 0;
+  while (V.par[j] >= 0 && guard++ < 500) { j = V.par[j]; pts.push([V.x[j], V.y[j]]); }
+  if (V.px[j] != null) pts.push([V.px[j], V.py[j]]);
+  return pts.reverse();
+}
+function steps(i) {
+  const s = S[V.s[i]], k = V.s[i], n = totalIn(k), r = V.rank[i];
+  const need = V.need[i] / 100, imp = V.impact[i] / 100, feas = V.feas[i] / 100;
+  const pr = 100 * (C.w_need * need + C.w_impact * imp + C.w_feasibility * feas);
+  const q = 1 + Math.floor((r - 1) * N / n);
+  const out = [];
+  if (k === 3) {
+    out.push(['Detect', `census power = 1, hours = ${V.hours[i]} h/day\n${V.hours[i]} &lt; ${C.weak_supply_hours} → <em>weak supply</em>`]);
+  } else {
+    out.push(['Detect', `census 2011 power = <span class="off">0</span>\nnight light 2021 = ${(V.rad[i] / 100).toFixed(2)} nW ≤ ${C.dark_radiance} → <em>still dark</em>`]);
+  }
+  out.push(['Score', `${C.w_need}×${need.toFixed(2)} need\n+ ${C.w_impact}×${imp.toFixed(2)} impact\n+ ${C.w_feasibility}×${feas.toFixed(2)} feasibility = <em>${pr.toFixed(1)}</em> / 100`]);
+  const held = q !== V.p[i] ? `\nheld to phase ${V.p[i]} until the village feeding it is built` : '';
+  out.push(['Rank and phase', `#${fmt(r)} of ${fmt(n)} in ${s.label.toLowerCase()}\nphase = 1 + ⌊(${fmt(r)}−1)·${N}/${fmt(n)}⌋ = <em>${q}</em>${held}`]);
+  if (k === 0) {
+    const via = V.pk[i] === 1 ? `village ${esc(title(V.name[V.par[i]]))}` : V.pk[i] === 2 ? 'a powered village' : 'a plant-linked substation';
+    out.push(['Connect', `span ${km(V.span[i])} km ≤ ${C.hop_km} from ${via}\nroute ${km(V.route[i])} km ≤ ${C.feeder_km} back to the substation → <em>grid extension</em>`]);
+  } else if (k === 1 || k === 2) {
+    const big = V.h[i] >= C.minigrid_households;
+    out.push(['Connect', `no feeder reaches it (spans ≤ ${C.hop_km}, route ≤ ${C.feeder_km} km)\n${fmt(V.h[i])} households ${big ? '≥' : '&lt;'} ${C.minigrid_households} → <em>${big ? 'solar mini-grid' : 'solar home systems'}</em>`]);
+  } else {
+    out.push(['Fix', `wires exist; upgrade feeder, transformer and supply hours → <em>reliability upgrade</em>`]);
+  }
+  const K = D.costs, h = V.h[i] ?? 0, sp = V.sp[i] === 1;
+  const L = v => (v / 1e5).toFixed(2);
+  if (K && Object.keys(K).length) {
+    if (k === 0) {
+      out.push(['Cost', `line   ${km(V.span[i])} km × ₹${L(K.line_11kv_per_km)} lakh = ${lakh(V.c_line[i])}\nDTs    ${V.dtn[i]} × (₹${L(K.dt_25kva)} + ${K.lt_km_per_dt} km LT × ₹${L(K.lt_line_per_km)}) lakh = ${lakh(V.c_dist[i])}\nhomes  ${fmt(h)} × ₹${fmt(K.household_connection)} = ${lakh(V.c_conn[i])}\n<em>total ${lakh(V.cost[i])}</em>`]);
+    } else if (k === 1) {
+      const rate = sp ? K.minigrid_per_w_special : K.minigrid_per_w;
+      out.push(['Cost', `PV  ${fmt(h)} × ${K.minigrid_kwh_per_household_day} kWh ÷ (${(V.ghi[i] / 100).toFixed(2)} sun × ${K.minigrid_performance_ratio}) = ${(V.kwp[i] / 10).toFixed(1)} kWp\n    × ₹${rate}/W = ${lakh(V.c_gen[i])}\nnetwork + ${fmt(h)} connections = ${lakh(V.c_dist[i] + V.c_conn[i])}\n<em>total ${lakh(V.cost[i])}</em>`]);
+    } else if (k === 2) {
+      const rate = sp ? K.solar_pack_per_w_special : K.solar_pack_per_w;
+      out.push(['Cost', `${fmt(h)} homes × ${K.shs_wp_per_household} Wp × ₹${rate}/W\n<em>= ${lakh(V.cost[i])}</em>`]);
+    } else {
+      out.push(['Cost', `1 × 63 kVA transformer augmentation <em>= ${lakh(V.cost[i])}</em>`]);
+    }
+  }
+  return out;
+}
+const card = $('#explain'), note = $('#map-note');
+function renderCard(i, p) {
+  const s = S[V.s[i]];
+  card.innerHTML = `<div class="ph">Phase ${p} of ${N} · ${esc(s.label)}</div>
+    <h3><i class="sw ${s.mark === 'ring' ? 'ring' : ''}" style="--c:${s.color}"></i>${esc(title(V.name[i]))}</h3>
+    <div class="where">${esc(D.places[V.place[i]])} · ${fmt(V.h[i] ?? 0)} households</div>
+    <ol>${steps(i).map(([h, c]) => `<li><div><b>${h}</b><code>${c}</code></div></li>`).join('')}</ol>
+    <div class="lit">${BOLT}<span>Power to ${fmt(V.h[i] ?? 0)} households, and ${fmt(D.rollout[s.key][p - 1][0] - 1)} more ${s.label.toLowerCase()} villages this phase for ${inr(D.rollout[s.key][p - 1][2])}</span></div>`;
+  card.classList.add('on'); note.style.opacity = 0;
+}
+function hideCard() { card.classList.remove('on'); note.style.opacity = 1; }
+function setFocus(i, color) { map.getSource('focus').setData(i < 0 ? fc([]) : fc([pt(V.x[i], V.y[i])])); if (color) map.setPaintProperty('focus', 'circle-color', color); }
+function animate(dur, fn) {
+  return new Promise(res => {
+    if (reduce) { fn(1); return res(); }
+    const t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / dur); fn(k); k < 1 ? requestAnimationFrame(step) : res(); };
+    requestAnimationFrame(step);
+  });
+}
+async function trace(path, token) {
+  const seg = []; let total = 0;
+  for (let a = 1; a < path.length; a++) { const d = Math.hypot(path[a][0] - path[a - 1][0], path[a][1] - path[a - 1][1]); seg.push(d); total += d; }
+  await animate(Math.min(2600, 900 + 260 * path.length), k => {
+    if (token !== run) return;
+    let left = total * k; const pts = [path[0]];
+    for (let a = 1; a < path.length && left > 0; a++) {
+      const f = Math.min(1, left / (seg[a - 1] || 1)); left -= seg[a - 1];
+      pts.push([path[a - 1][0] + (path[a][0] - path[a - 1][0]) * f, path[a - 1][1] + (path[a][1] - path[a - 1][1]) * f]);
+    }
+    map.getSource('trace').setData(fc(pts.length > 1 ? [{type: 'Feature', geometry: {type: 'LineString', coordinates: pts}}] : []));
+  });
+}
+async function burst(color) {
+  map.setPaintProperty('focus-halo', 'circle-color', color);
+  await animate(1100, k => {
+    map.setPaintProperty('focus-halo', 'circle-radius', 10 + 40 * k);
+    map.setPaintProperty('focus-halo', 'circle-opacity', .7 * (1 - k));
+  });
+}
+async function explainPhase(p, token) {
+  const i = featured(p); if (i < 0) { setPhase(p, true); await sleep(1800); return; }
+  const s = S[V.s[i]], path = V.s[i] === 0 ? chainPath(i) : null;
+  setFocus(i, OFF); renderCard(i, p);
+  const view = path && path.length > 1
+    ? (() => { const xs = path.map(c => c[0]), ys = path.map(c => c[1]); return {bounds: [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]}; })()
+    : null;
+  if (view) map.fitBounds(view.bounds, {padding: {top: 90, bottom: 90, left: innerWidth > 760 ? 400 : 40, right: innerWidth > 760 ? 460 : 40}, maxZoom: 11, duration: reduce ? 0 : 1800});
+  else map.flyTo({center: [V.x[i], V.y[i]], zoom: 10, duration: reduce ? 0 : 1800, offset: [innerWidth > 760 ? -60 : 0, 0]});
+  await sleep(1900); if (token !== run) return;
+  const items = card.querySelectorAll('li');
+  for (let a = 0; a < items.length; a++) {
+    items[a].classList.add('on');
+    if (a === 3 && path) await trace(path, token); else await sleep(a === items.length - 1 ? 1900 : 1300);
+    if (token !== run) return;
+  }
+  setFocus(i, s.mark === 'ring' ? '#d9d8d0' : s.color);
+  card.querySelector('.lit').classList.add('on');
+  setPhase(p, true); await burst(s.color);
+  await sleep(1400); if (token !== run) return;
+  map.getSource('trace').setData(fc([])); setFocus(-1); hideCard();
+  map.flyTo({...home, duration: reduce ? 0 : 1600}); await sleep(1700);
+}
+let run = 0, home = HOME;
+function stop() {
+  run++; state.playing = false; hideCard();
+  if (map.getSource('trace')) { map.getSource('trace').setData(fc([])); setFocus(-1); }
+  $('#play-text').textContent = 'Play'; $('#play-icon').setAttribute('d', 'M3 1.5v11l9-5.5z'); $('#play').setAttribute('aria-label', 'Play rollout');
+  updatePanel();
+}
+async function play() {
+  const token = ++run; state.playing = true;
+  $('#play-text').textContent = 'Stop'; $('#play-icon').setAttribute('d', 'M2.5 2.5h9v9h-9z'); $('#play').setAttribute('aria-label', 'Stop rollout');
+  home = {center: map.getCenter(), zoom: map.getZoom()};
+  setPhase(0); await sleep(1400);
+  for (let p = 1; p <= N; p++) {
+    if (token !== run) return;
+    if ($('#explain-toggle').checked) await explainPhase(p, token);
+    else { setPhase(p, true); await sleep(2400); }
+  }
+  if (token === run) stop();
+}
+$('#play').addEventListener('click', () => state.playing ? stop() : play());
+
+// Context toggles
+$('#grid-toggle').addEventListener('change', e => ['substations', 'plants'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', e.target.checked ? 'visible' : 'none')));
+$('#spur-toggle').addEventListener('change', e => ['spurs', 'feeders'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', e.target.checked ? 'visible' : 'none')));
+map.on('click', 'feeders', e => { const f = e.features[0].properties; new maplibregl.Popup({maxWidth: '260px'}).setLngLat(e.lngLat).setHTML(`<div class="pop"><h4>${f.k === 2 ? 'Powered village tap' : 'Feeding substation'}</h4><div class="where">Start of a new feeder for ${fmt(f.n)} first-hop village${f.n > 1 ? 's' : ''}; more villages chain on beyond them.</div><div class="facts">Location from OpenStreetMap. Lines are drawn as straight spans.</div></div>`).addTo(map); });
+map.on('mouseenter', 'feeders', () => map.getCanvas().style.cursor = 'pointer');
+map.on('mouseleave', 'feeders', () => map.getCanvas().style.cursor = '');
+$('#verify-toggle').addEventListener('change', e => map.getLayer('verify') && map.setLayoutProperty('verify', 'visibility', e.target.checked ? 'visible' : 'none'));
+const sel = $('#state');
+D.states.forEach((s, i) => sel.add(new Option(s.name, i)));
+sel.addEventListener('change', () => {
+  if (sel.value === '') { map.flyTo(HOME); return; }
+  const b = D.states[+sel.value].bounds;
+  map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding: {top: 40, bottom: 40, left: innerWidth > 760 ? 380 : 40, right: 60}, duration: reduce ? 0 : 1400});
+});
+
+// Popup
+function bar(label, v) { return `<span>${label}</span><b><i style="width:${v ?? 0}%"></i></b><span class="v">${v ?? '—'}</span>`; }
+function showPopup(i, at) {
+  const s = S[V.s[i]];
+  const swatch = `<i class="sw ${s.mark === 'ring' ? 'ring' : ''}" style="--c:${s.color}"></i>`;
+  const phase = V.p[i] ? ` · phase ${V.p[i]}` : '';
+  const status = V.p[i] && V.p[i] <= state.phase ? 'powered by the plan' : V.s[i] < 3 ? 'no electricity yet' : '';
+  const facts = [
+    V.h[i] != null ? `${fmt(V.h[i])} households` : null,
+    V.s[i] === 0 ? `${km(V.span[i])} km new line · ${km(V.route[i])} km to substation along the feeder` : V.km[i] != null ? `${km(V.km[i])} km to nearest substation` : null,
+    V.hours[i] != null ? `${V.hours[i]} h/day supply (2011)` : null,
+    V.cost[i] != null ? `capital cost ${lakh(V.cost[i])}` : null,
+  ].filter(Boolean).join(' · ');
+  new maplibregl.Popup({maxWidth: '300px', focusAfterOpen: false}).setLngLat(at).setHTML(
+    `<div class="pop"><h4>${esc(title(V.name[i]))}</h4><div class="where">${esc(D.places[V.place[i]])}${status ? ' · ' + status : ''}</div>
+     <div class="tag">${swatch}${esc(s.label)}${phase}</div>
+     <div class="bars">${bar('Need', V.need[i])}${bar('Impact', V.impact[i])}${bar('Feasibility', V.feas[i])}</div>
+     <div class="score"><span>Priority score</span><span class="num">${V.score[i] ?? '—'}</span></div>
+     <div class="facts">${facts}</div></div>`).addTo(map);
+}
+updatePanel();
+})();
+</script>
+</body>
+</html>
